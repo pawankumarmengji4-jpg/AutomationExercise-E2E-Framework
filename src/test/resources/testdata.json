@@ -1,0 +1,47 @@
+{
+  "users": [
+    {
+      "name": "Test User1",
+      "email": "testuser99999@gmail.com",
+      "password": "Test@123",
+      "title": "Mr",
+      "birth_date": "10",
+      "birth_month": "5",
+      "birth_year": "1995",
+      "firstname": "Test",
+      "lastname": "User1",
+      "company": "Test Company",
+      "address1": "Test Street 123",
+      "address2": "Test Area",
+      "country": "India",
+      "zipcode": "560001",
+      "state": "Karnataka",
+      "city": "Bengaluru",
+      "mobile_number": "9876543210"
+    },
+    {
+      "name": "Test User2",
+      "email": "testuser2@test.com",
+      "password": "Test@123",
+      "title": "Mrs",
+      "birth_date": "15",
+      "birth_month": "8",
+      "birth_year": "1998",
+      "firstname": "Test",
+      "lastname": "User2",
+      "company": "Test Company",
+      "address1": "Test Street 456",
+      "address2": "Test Area",
+      "country": "India",
+      "zipcode": "560002",
+      "state": "Karnataka",
+      "city": "Bengaluru",
+      "mobile_number": "9876543211"
+    }
+  ],
+  "searchProduct": "Dress",
+  "invalidLogin": {
+    "email": "wrong@test.com",
+    "password": "Wrong@123"
+  }
+}
