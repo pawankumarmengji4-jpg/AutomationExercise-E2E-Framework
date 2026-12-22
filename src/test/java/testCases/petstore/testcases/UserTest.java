@@ -1,4 +1,4 @@
-package petstore.testcases;
+package testCases.petstore.testcases;
 
 import org.testng.Assert;
 import org.testng.annotations.BeforeClass;
@@ -7,8 +7,8 @@ import org.testng.annotations.Test;
 import com.github.javafaker.Faker;
 
 import io.restassured.response.Response;
-import petstore.endpoints.userEndPoints;
-import petstore.payload.user;
+import testCases.petstore.endpoints.userEndPoints;
+import testCases.petstore.payload.user;
 
 public class UserTest {
 

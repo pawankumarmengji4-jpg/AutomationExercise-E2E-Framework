@@ -1,4 +1,4 @@
-package petstore.utilities;
+package testCases.petstore.utilities;
 
 import org.testng.annotations.DataProvider;
 

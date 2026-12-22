@@ -1,4 +1,4 @@
-package petstore.payload;
+package testCases.petstore.payload;
 
 public class user {
 

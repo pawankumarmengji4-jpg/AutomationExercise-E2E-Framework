@@ -9,8 +9,8 @@
     
   <test name="Petstore User Tests">
     <classes>
-      <class name="petstore.testcases.UserTest"/>
-      <class name="petstore.testcases.UserTestDD"/>
+      <class name="testCases.petstore.testcases.UserTest"/>
+      <class name="testCases.petstore.testcases.UserTestDD"/>
     </classes>
   </test>
 </suite>

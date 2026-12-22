@@ -1,4 +1,4 @@
-package petstore.endpoints;
+package testCases.petstore.endpoints;
 
 import utilities.ReadConfig;
 

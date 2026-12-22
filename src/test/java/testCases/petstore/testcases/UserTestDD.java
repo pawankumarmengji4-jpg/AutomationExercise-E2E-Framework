@@ -1,4 +1,4 @@
-package petstore.testcases;
+package testCases.petstore.testcases;
 
 import org.testng.Assert;
 import org.testng.annotations.Test;
@@ -6,9 +6,9 @@ import org.testng.annotations.Test;
 import com.fasterxml.jackson.core.JsonProcessingException;
 
 import io.restassured.response.Response;
-import petstore.endpoints.userEndPoints;
-import petstore.payload.user;
-import petstore.utilities.DataProviders;
+import testCases.petstore.endpoints.userEndPoints;
+import testCases.petstore.payload.user;
+import testCases.petstore.utilities.DataProviders;
 
 public class UserTestDD {
 	@Test(priority=1,dataProvider = "AllData", dataProviderClass = DataProviders.class)

@@ -1,10 +1,10 @@
-package petstore.endpoints;
+package testCases.petstore.endpoints;
 
 import static io.restassured.RestAssured.given;
 
 import io.restassured.http.ContentType;
 import io.restassured.response.Response;
-import petstore.payload.user;
+import testCases.petstore.payload.user;
 
 public class userEndPoints {
 
