@@ -43,5 +43,15 @@
   "invalidLogin": {
     "email": "wrong@test.com",
     "password": "Wrong@123"
+  },
+  "validLogin": {
+    "email": "pawan@123",
+    "password": "pawan@123"
+  },
+    "updateData": {
+      "name": "Updated Name",
+      "city": "Mumbai",
+      "mobile_number": "9999999999"
+    }
   }
 }

@@ -39,15 +39,15 @@ public class TC01_E2E_UserJourney extends BaseTest {
 
         logger.info("API: Login verified");
         // Step 4 - UI: Login with same user
-        LoginPage loginPage = new LoginPage(driver);
-        driver.get(ReadConfig.getProperty("loginUrl"));
+        LoginPage loginPage = new LoginPage(getDriver());
+        getDriver().get(ReadConfig.getProperty("loginUrl"));
         loginPage.login(user.getEmail(), user.getPassword());
         Assert.assertTrue(loginPage.isLoggedIn(), "UI Login Failed");
 
         logger.info("UI: Login successful");
         // Step 5 - UI: Search product
-        ProductsPage productsPage = new ProductsPage(driver);
-        driver.get(ReadConfig.getProperty("productsUrl"));
+        ProductsPage productsPage = new ProductsPage(getDriver());
+        getDriver().get(ReadConfig.getProperty("productsUrl"));
         Assert.assertTrue(productsPage.isAllProductsDisplayed(), "All Products page did not open");
         productsPage.searchProduct(JsonUtil.getSearchProduct());
         Assert.assertTrue(productsPage.isSearchedProductsDisplayed(), "Searched Products not displayed");

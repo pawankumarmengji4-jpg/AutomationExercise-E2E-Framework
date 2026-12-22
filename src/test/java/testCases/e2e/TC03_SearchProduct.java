@@ -23,8 +23,8 @@ public class TC03_SearchProduct extends BaseTest {
         Assert.assertEquals(searchRes.getStatusCode(), 200, "Search Product API failed");
         
      // Step 3 - UI: Search product in UI and verify results
-        driver.get(Routes.ui_products_url);
-        ProductsPage productsPage = new ProductsPage(driver);
+        getDriver().get(Routes.ui_products_url);
+        ProductsPage productsPage = new ProductsPage(getDriver());
         productsPage.searchProduct(product);
         Assert.assertTrue(productsPage.isSearchedProductsDisplayed());
     }

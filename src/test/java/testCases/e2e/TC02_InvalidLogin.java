@@ -25,8 +25,8 @@ public class TC02_InvalidLogin extends BaseTest {
                 "User exists returned for invalid user: " + loginRes.asString());
 
         // Step 3 - UI: Verify invalid login should not allow user to login
-        LoginPage loginPage = new LoginPage(driver);
-        driver.get(ReadConfig.getProperty("loginUrl"));
+        LoginPage loginPage = new LoginPage(getDriver());
+        getDriver().get(ReadConfig.getProperty("loginUrl"));
         loginPage.login(user.getEmail(), user.getPassword());
         Assert.assertFalse(loginPage.isLoggedIn(), "User logged in with invalid credentials!");
     }

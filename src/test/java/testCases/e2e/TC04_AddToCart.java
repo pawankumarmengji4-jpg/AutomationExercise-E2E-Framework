@@ -15,8 +15,8 @@ public class TC04_AddToCart extends BaseTest {
         String product = JsonUtil.getSearchProduct();
 
         // Step 1 - Go to Products page
-        driver.get(Routes.ui_products_url);
-        ProductsPage productsPage = new ProductsPage(driver);
+        getDriver().get(Routes.ui_products_url);
+        ProductsPage productsPage = new ProductsPage(getDriver());
 
         // Step 2 - Search + Add to Cart
         productsPage.searchProduct(product);
@@ -24,7 +24,7 @@ public class TC04_AddToCart extends BaseTest {
         productsPage.clickViewCart();
 
         // Step 3 - Verify in Cart
-        CartPage cartPage = new CartPage(driver);
+        CartPage cartPage = new CartPage(getDriver());
         Assert.assertTrue(cartPage.getCartCount() > 0, "Cart is empty!");
     }
 }

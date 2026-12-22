@@ -56,4 +56,23 @@ public class JsonUtil {
             throw new RuntimeException("Failed to parse invalid login data: " + e.getMessage());
         }
     }
+    public static UserPayload getValidLoginUser() {
+        JsonNode node = rootNode.get("validLogin");
+        ObjectMapper mapper = new ObjectMapper();
+        try {
+            return mapper.treeToValue(node, UserPayload.class);
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to parse valid login data: " + e.getMessage());
+        }
+    }
+    public static UserPayload getUpdateData() {
+        JsonNode node = rootNode.get("updateData");
+        ObjectMapper mapper = new ObjectMapper();
+        try {
+            return mapper.treeToValue(node, UserPayload.class);
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to parse update data: " + e.getMessage());
+        }
+    }
+    
 }

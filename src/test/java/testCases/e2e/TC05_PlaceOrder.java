@@ -27,23 +27,23 @@ public class TC05_PlaceOrder extends BaseTest {
                 "User creation failed: " + createRes.asString());
 
         // Step 1 - Login with same user
-        LoginPage loginPage = new LoginPage(driver);
-        driver.get(ReadConfig.getProperty("loginUrl"));
+        LoginPage loginPage = new LoginPage(getDriver());
+        getDriver().get(ReadConfig.getProperty("loginUrl"));
         loginPage.login(user.getEmail(), user.getPassword());
         Assert.assertTrue(loginPage.isLoggedIn(), "UI Login Failed");
 
         // Step 2 - Add to Cart
-        driver.get(Routes.ui_products_url);
-        ProductsPage productsPage = new ProductsPage(driver);
+        getDriver().get(Routes.ui_products_url);
+        ProductsPage productsPage = new ProductsPage(getDriver());
         productsPage.searchProduct(JsonUtil.getSearchProduct());
         productsPage.addFirstProductToCart();
         productsPage.clickViewCart();
 
         // Step 3 - Checkout + Payment
-        CartPage cartPage = new CartPage(driver);
+        CartPage cartPage = new CartPage(getDriver());
         cartPage.clickProceedToCheckout();
 
-        CheckoutPage checkoutPage = new CheckoutPage(driver);
+        CheckoutPage checkoutPage = new CheckoutPage(getDriver());
         checkoutPage.clickPlaceOrder();
         checkoutPage.enterPaymentDetails();
 
