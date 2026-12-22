@@ -1,0 +1,20 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "type": "object",
+  "required": ["responseCode", "brands"],
+  "properties": {
+    "responseCode": { "type": "integer" },
+    "brands": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "brand"],
+        "properties": {
+          "id": { "type": "integer" },
+          "brand": { "type": "string" }
+        }
+      }
+    }
+  }
+}

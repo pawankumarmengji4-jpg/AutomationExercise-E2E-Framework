@@ -45,6 +45,24 @@ public class UserEndpoints {
         return response;
     }
 
+    // Verify Login Without Email
+    public static Response verifyLoginWithoutEmail(String password) {
+        Response response = given()
+                .contentType(ContentType.URLENC)
+                .formParam("password", password)
+                .when()
+                .post(Routes.verifyLogin_url);
+        return response;
+    }
+
+    // Delete Verify Login
+    public static Response deleteVerifyLogin() {
+        Response response = given()
+                .when()
+                .delete(Routes.verifyLogin_url);
+        return response;
+    }
+
     // Get User Detail
     public static Response getUserDetail(String email) {
         Response response = given()
@@ -64,20 +82,30 @@ public class UserEndpoints {
                 .delete(Routes.deleteAccount_url);
         return response;
     }
-
-    // Get All Products
-    public static Response getAllProducts() {
+    // Update Account
+    public static Response updateUser(UserPayload payload) {
         Response response = given()
+                .contentType(ContentType.URLENC)
+                .formParam("name", payload.getName())
+                .formParam("email", payload.getEmail())
+                .formParam("password", payload.getPassword())
+                .formParam("title", payload.getTitle())
+                .formParam("birth_date", payload.getBirth_date())
+                .formParam("birth_month", payload.getBirth_month())
+                .formParam("birth_year", payload.getBirth_year())
+                .formParam("firstname", payload.getFirstname())
+                .formParam("lastname", payload.getLastname())
+                .formParam("company", payload.getCompany())
+                .formParam("address1", payload.getAddress1())
+                .formParam("address2", payload.getAddress2())
+                .formParam("country", payload.getCountry())
+                .formParam("zipcode", payload.getZipcode())
+                .formParam("state", payload.getState())
+                .formParam("city", payload.getCity())
+                .formParam("mobile_number", payload.getMobile_number())
                 .when()
-                .get(Routes.productsList_url);
+                .put(Routes.updateAccount_url);
         return response;
     }
-
-    // Get All Brands
-    public static Response getAllBrands() {
-        Response response = given()
-                .when()
-                .get(Routes.brandsList_url);
-        return response;
-    }
+    
 }

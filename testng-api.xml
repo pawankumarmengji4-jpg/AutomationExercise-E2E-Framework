@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+<suite name="API Suite" parallel="classes" thread-count="10">
+    <listeners>
+        <listener class-name="utilities.TestListener"/>
+       <!-- <listener class-name="utilities.AnnotationTransformer"/> --> 
+    </listeners>
+
+    <test name="API Tests">
+        <classes>
+            <class name="testCases.api.TC01_API_GetAllProducts"/>
+            <class name="testCases.api.TC02_API_GetAllBrands"/>
+            <class name="testCases.api.TC03_API_SearchProduct"/>
+            <class name="testCases.api.TC06_VerifyLoginTest"/>
+            <class name="testCases.api.TC09_VerifyLoginInvalidDetailsTest"/>
+            <class name="testCases.api.TC10_CreateAccountTest"/>
+            <class name="testCases.api.TC11_CreateAccountExistingEmailTest"/>
+            <class name="testCases.api.TC12_DeleteAccountTest"/>
+            <class name="testCases.api.TC13_GetUserDetailTest"/>
+            <class name="testCases.api.TC14_UpdateAccountTest"/>
+        </classes>
+    </test>
+</suite>

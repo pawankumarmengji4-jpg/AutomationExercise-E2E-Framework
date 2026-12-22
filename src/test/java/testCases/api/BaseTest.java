@@ -19,37 +19,45 @@ import utilities.ReadConfig;
 @Listeners(utilities.TestListener.class)
 public class BaseTest {
 
-    public WebDriver driver;
+    private static ThreadLocal<WebDriver> driver = new ThreadLocal<>();
     public ReadConfig config = new ReadConfig();
     public Logger logger = LogManager.getLogger(this.getClass());
 
+    public WebDriver getDriver() {
+        return driver.get();
+    }
+
     @BeforeMethod(alwaysRun = true)
     public void setup(Method method) {
-    	
-    	    String browser = config.getBrowser();
-    	    
+        String browser = config.getBrowser();
+        WebDriver localDriver;
+
         if (browser.equalsIgnoreCase("chrome")) {
             WebDriverManager.chromedriver().setup();
-            driver = new ChromeDriver();
+            localDriver = new ChromeDriver();
         } else if (browser.equalsIgnoreCase("firefox")) {
             WebDriverManager.firefoxdriver().setup();
-            driver = new FirefoxDriver();
+            localDriver = new FirefoxDriver();
         } else if (browser.equalsIgnoreCase("edge")) {
             WebDriverManager.edgedriver().setup();
-            driver = new EdgeDriver();
+            localDriver = new EdgeDriver();
+        } else {
+            throw new IllegalArgumentException("Unsupported browser: " + browser);
         }
 
-        driver.manage().window().maximize();
-        driver.manage().timeouts().implicitlyWait(Duration.ofSeconds(10));
-        driver.get(config.getUiUrl());
+        driver.set(localDriver);
+        getDriver().manage().window().maximize();
+        getDriver().manage().timeouts().implicitlyWait(Duration.ofSeconds(10));
+        getDriver().get(config.getUiUrl());
         logger.info("Browser launched: " + browser);
         logger.info("Opened URL: " + config.getUiUrl());
     }
 
     @AfterMethod(alwaysRun = true)
     public void tearDown() {
-        if (driver != null) {
-            driver.quit();
+        if (getDriver() != null) {
+            getDriver().quit();
+            driver.remove();
             logger.info("Browser closed");
         }
     }
