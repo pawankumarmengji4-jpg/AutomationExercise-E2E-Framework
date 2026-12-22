@@ -9,12 +9,15 @@ public class ReadConfig {
     private static Properties pro;
 
     static {
+        String env = System.getProperty("env", "qa");
+        String path = "src/test/resources/config-" + env + ".properties";
         try {
-            FileInputStream fis = new FileInputStream("src/test/resources/config.properties");
+            FileInputStream fis = new FileInputStream(path);
             pro = new Properties();
             pro.load(fis);
+            System.out.println("Environment: " + env + " | Config file: " + path);
         } catch (IOException e) {
-            throw new RuntimeException("config.properties load nahi hua: " + e.getMessage());
+            throw new RuntimeException("Config load nahi hua, env=" + env + ", file=" + path + " : " + e.getMessage());
         }
     }
 
