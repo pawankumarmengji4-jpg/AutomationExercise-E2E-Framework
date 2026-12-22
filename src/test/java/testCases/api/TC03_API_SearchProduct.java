@@ -2,13 +2,13 @@ package testCases.api;
 
 import static io.restassured.module.jsv.JsonSchemaValidator.matchesJsonSchemaInClasspath;
 import static org.hamcrest.Matchers.containsStringIgnoringCase;
-import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.greaterThan;
 import static org.hamcrest.Matchers.containsString;
 
 import org.testng.annotations.Test;
 
 import api.endpoints.ProductEndpoints;
+import api.specification.SpecFactory;
 import io.restassured.RestAssured;
 import io.restassured.parsing.Parser;
 import io.restassured.response.Response;
@@ -25,13 +25,12 @@ public class TC03_API_SearchProduct {
         Response response = ProductEndpoints.searchProduct(searchTerm);
 
         System.out.println(response.jsonPath().prettify());
+
         response.then()
-          
-        .log().ifValidationFails()
-            .statusCode(200)
+            .spec(SpecFactory.responseSpec(200))
+            .log().ifValidationFails()
             .header("Content-Type", containsString("text/html"))
             .body(matchesJsonSchemaInClasspath("schema/products.json"))
-            .body("responseCode", equalTo(200))
             .body("products.size()", greaterThan(0))
             .body("products[0].name", containsStringIgnoringCase(searchTerm));
     }

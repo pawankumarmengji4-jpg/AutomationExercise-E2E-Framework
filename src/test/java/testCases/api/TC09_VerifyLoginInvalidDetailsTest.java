@@ -7,6 +7,7 @@ import org.testng.annotations.Test;
 
 import api.endpoints.UserEndpoints;
 import api.payload.UserPayload;
+import api.specification.SpecFactory;
 import io.restassured.RestAssured;
 import io.restassured.parsing.Parser;
 import io.restassured.response.Response;
@@ -25,9 +26,8 @@ public class TC09_VerifyLoginInvalidDetailsTest {
         System.out.println(response.asString());
 
         response.then()
-            .statusCode(200)
+            .spec(SpecFactory.responseSpec(404))
             .body(matchesJsonSchemaInClasspath("schema/message.json"))
-            .body("responseCode", equalTo(404))
             .body("message", equalTo("User not found!"));
     }
 }

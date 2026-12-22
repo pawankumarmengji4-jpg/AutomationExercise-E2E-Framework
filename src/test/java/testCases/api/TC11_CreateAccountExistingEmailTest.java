@@ -7,6 +7,7 @@ import org.testng.annotations.Test;
 
 import api.endpoints.UserEndpoints;
 import api.payload.UserPayload;
+import api.specification.SpecFactory;
 import io.restassured.RestAssured;
 import io.restassured.parsing.Parser;
 import io.restassured.response.Response;
@@ -27,9 +28,8 @@ public class TC11_CreateAccountExistingEmailTest {
         System.out.println(response.asString());
 
         response.then()
-            .statusCode(200)
+            .spec(SpecFactory.responseSpec(400))
             .body(matchesJsonSchemaInClasspath("schema/message.json"))
-            .body("responseCode", equalTo(400))
             .body("message", equalTo("Email already exists!"));
     }
 }

@@ -4,6 +4,7 @@ import org.testng.Assert;
 import org.testng.annotations.Test;
 
 import api.endpoints.ProductEndpoints;
+import api.specification.SpecFactory;
 import io.restassured.response.Response;
 
 public class TC02_API_GetAllBrands {
@@ -15,10 +16,8 @@ public class TC02_API_GetAllBrands {
 
         System.out.println(response.jsonPath().prettify());
 
-        Assert.assertEquals(response.getStatusCode(), 200);
-
-        int responseCode = response.jsonPath().getInt("responseCode");
-        Assert.assertEquals(responseCode, 200);
+        response.then()
+            .spec(SpecFactory.responseSpec(200));
 
         int totalBrands = response.jsonPath().getList("brands").size();
         Assert.assertTrue(totalBrands > 0, "Brands list empty hai");
