@@ -1,11 +1,11 @@
 package testCases.petstore.testcases;
 
-import org.testng.Assert;
 import org.testng.annotations.BeforeClass;
 import org.testng.annotations.Test;
 
 import com.github.javafaker.Faker;
 
+import api.specification.SpecFactory;
 import io.restassured.response.Response;
 import testCases.petstore.endpoints.userEndPoints;
 import testCases.petstore.payload.user;
@@ -33,9 +33,9 @@ public class UserTest {
     public void testCreateUser() {
         Response response = userEndPoints.createUser(userPayload);
 
-        response.then().log().all();
-
-        Assert.assertEquals(response.getStatusCode(), 200);
+        response.then()
+            .spec(SpecFactory.petstoreResponseSpec())
+            .log().all();
     }
 
     @Test(priority = 2)
@@ -43,9 +43,9 @@ public class UserTest {
         Response response = userEndPoints.GetUser(this.userPayload.getUsername());
 
         System.out.println("Read User Data.");
-        response.then().log().all();
-
-        Assert.assertEquals(response.getStatusCode(), 200);
+        response.then()
+            .spec(SpecFactory.petstoreResponseSpec())
+            .log().all();
     }
 
     @Test(priority = 3)
@@ -53,14 +53,16 @@ public class UserTest {
         userPayload.setFirstName(faker.name().firstName());
         Response response = userEndPoints.UpdateUser(this.userPayload.getUsername(), userPayload);
 
-        response.then().log().all();
-
-        Assert.assertEquals(response.getStatusCode(), 200);
+        response.then()
+            .spec(SpecFactory.petstoreResponseSpec())
+            .log().all();
 
         Response responsePostUpdate = userEndPoints.GetUser(this.userPayload.getUsername());
 
         System.out.println("After Update User Data.");
-        responsePostUpdate.then().log().all();
+        responsePostUpdate.then()
+            .spec(SpecFactory.petstoreResponseSpec())
+            .log().all();
     }
 
     @Test(priority = 4)
@@ -68,8 +70,8 @@ public class UserTest {
         Response response = userEndPoints.DeleteUser(this.userPayload.getUsername());
 
         System.out.println("Delete User Data.");
-        response.then().log().all();
-
-        Assert.assertEquals(response.getStatusCode(), 200);
+        response.then()
+            .spec(SpecFactory.petstoreResponseSpec())
+            .log().all();
     }
 }

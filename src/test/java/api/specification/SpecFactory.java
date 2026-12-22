@@ -44,4 +44,11 @@ public class SpecFactory {
                 .expectBody("responseCode", equalTo(expectedResponseCode))
                 .build();
     }
+
+    public static ResponseSpecification petstoreResponseSpec() {
+        return new ResponseSpecBuilder()
+                .expectStatusCode(200)
+                .expectContentType(ContentType.JSON)
+                .build();
+    }
 }
