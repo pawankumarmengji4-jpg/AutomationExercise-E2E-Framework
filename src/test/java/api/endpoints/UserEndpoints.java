@@ -1,9 +1,9 @@
 package api.endpoints;
+import api.specification.SpecFactory;
 
 import static io.restassured.RestAssured.given;
 
 import api.payload.UserPayload;
-import io.restassured.http.ContentType;
 import io.restassured.response.Response;
 
 public class UserEndpoints {
@@ -11,8 +11,8 @@ public class UserEndpoints {
     // Create Account
     public static Response createUser(UserPayload payload) {
         Response response = given()
-                .contentType(ContentType.URLENC)
                 .formParam("name", payload.getName())
+                .spec(SpecFactory.formSpec())
                 .formParam("email", payload.getEmail())
                 .formParam("password", payload.getPassword())
                 .formParam("title", payload.getTitle())
@@ -30,62 +30,63 @@ public class UserEndpoints {
                 .formParam("city", payload.getCity())
                 .formParam("mobile_number", payload.getMobile_number())
                 .when()
-                .post(Routes.createAccount_url);
+                .post("/createAccount");
         return response;
     }
 
     // Verify Login
     public static Response verifyLogin(String email, String password) {
         Response response = given()
-                .contentType(ContentType.URLENC)
+                .spec(SpecFactory.formSpec())
                 .formParam("email", email)
                 .formParam("password", password)
                 .when()
-                .post(Routes.verifyLogin_url);
+                .post("/verifyLogin");
         return response;
     }
 
     // Verify Login Without Email
     public static Response verifyLoginWithoutEmail(String password) {
         Response response = given()
-                .contentType(ContentType.URLENC)
+        		.spec(SpecFactory.formSpec())
                 .formParam("password", password)
                 .when()
-                .post(Routes.verifyLogin_url);
+                .post("/verifyLogin");
         return response;
     }
 
     // Delete Verify Login
     public static Response deleteVerifyLogin() {
         Response response = given()
+                .spec(SpecFactory.baseSpec())
                 .when()
-                .delete(Routes.verifyLogin_url);
+                .delete("/verifyLogin");
         return response;
     }
-
     // Get User Detail
     public static Response getUserDetail(String email) {
         Response response = given()
+                .spec(SpecFactory.baseSpec())
                 .queryParam("email", email)
                 .when()
-                .get(Routes.getUserDetail_url);
+                .get("/getUserDetailByEmail");
         return response;
     }
 
     // Delete Account
     public static Response deleteUser(String email, String password) {
         Response response = given()
-                .contentType(ContentType.URLENC)
+                .spec(SpecFactory.formSpec())
                 .formParam("email", email)
                 .formParam("password", password)
                 .when()
-                .delete(Routes.deleteAccount_url);
+                .delete("/deleteAccount");
         return response;
     }
     // Update Account
     public static Response updateUser(UserPayload payload) {
         Response response = given()
-                .contentType(ContentType.URLENC)
+        		.spec(SpecFactory.formSpec())
                 .formParam("name", payload.getName())
                 .formParam("email", payload.getEmail())
                 .formParam("password", payload.getPassword())
@@ -104,7 +105,7 @@ public class UserEndpoints {
                 .formParam("city", payload.getCity())
                 .formParam("mobile_number", payload.getMobile_number())
                 .when()
-                .put(Routes.updateAccount_url);
+                .put("/updateAccount");
         return response;
     }
     

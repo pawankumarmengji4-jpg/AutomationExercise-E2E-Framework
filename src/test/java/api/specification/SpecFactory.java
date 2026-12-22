@@ -1,0 +1,35 @@
+package api.specification;
+
+import api.endpoints.Routes;
+import io.restassured.builder.RequestSpecBuilder;
+import io.restassured.http.ContentType;
+import io.restassured.specification.RequestSpecification;
+
+public class SpecFactory {
+
+    public static RequestSpecification formSpec() {
+        return new RequestSpecBuilder()
+                .setBaseUri(Routes.base_url)
+                .setContentType(ContentType.URLENC)
+                .build();
+    }
+    
+    public static RequestSpecification baseSpec() {
+        return new RequestSpecBuilder()
+                .setBaseUri(Routes.base_url)
+                .build();
+    }
+    public static RequestSpecification petstoreBaseSpec() {
+        return new RequestSpecBuilder()
+                .setBaseUri(testCases.petstore.endpoints.Routes.base_url)
+                .setAccept(ContentType.JSON)
+                .build();
+    }
+
+    public static RequestSpecification jsonSpec() {
+        return new RequestSpecBuilder()
+                .addRequestSpecification(petstoreBaseSpec())
+                .setContentType(ContentType.JSON)
+                .build();
+    }
+}
