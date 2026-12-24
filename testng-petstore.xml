@@ -3,14 +3,18 @@
 <suite name="Petstore API Suite">
 
 
-    <listeners>
-        <listener class-name="utilities.TestListener"/>
-    </listeners>
-    
-  <test name="Petstore User Tests">
-    <classes>
-      <class name="testCases.petstore.testcases.UserTest"/>
-      <class name="testCases.petstore.testcases.UserTestDD"/>
-    </classes>
-  </test>
+	<listeners>
+		<listener class-name="utilities.TestListener" />
+	</listeners>
+
+	<test name="Petstore User Tests">
+		<classes>
+			<class name="testCases.petstore.testcases.UserTest" />
+			<class name="testCases.petstore.testcases.UserTestDD" />
+			<class name="testCases.petstore.testcases.AuthHeaderTest" />
+			<class name="testCases.petstore.testcases.CookieTest" />
+			<class name="testCases.petstore.testcases.PayloadWaysTest" />
+			<class name="testCases.petstore.testcases.PetUploadTest" />
+		</classes>
+	</test>
 </suite>
