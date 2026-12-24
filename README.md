@@ -2,6 +2,10 @@
 
 End-to-end test automation framework covering UI and REST API testing, built with Selenium WebDriver, Rest Assured and TestNG.
 
+The framework tests two applications:
+- **AutomationExercise** - UI end-to-end flows and its REST API
+- **Swagger Petstore** - REST API testing, including topics the AutomationExercise API does not support, such as token based authentication and cookies
+
 ## Tech Stack
 - Java
 - Selenium WebDriver
@@ -10,36 +14,40 @@ End-to-end test automation framework covering UI and REST API testing, built wit
 - Maven
 - Apache POI for Excel test data
 - Java Faker for generating test data
+- Jackson for building JSON payloads in code
 - Log4j2 for logging
 - Extent Reports for reporting
 - JSON schema validation for API responses
-- JSON and Excel for test data
 
 ## Framework Features
-- Page Object Model - page classes in `src/test/java/pageObjects`
+- Page Object Model, page classes in `src/test/java/pageObjects`
+- Layered API design, endpoints, payloads and request/response specifications kept separate from tests
 - ThreadLocal WebDriver, so parallel tests do not interfere with each other
 - ThreadLocal ExtentTest, so parallel results are reported correctly
-- Parallel execution - UI suite runs with thread-count 2, API suite with thread-count 10
+- Parallel execution, UI suite runs with thread-count 2, API suite with thread-count 10
 - Tests grouped as smoke, sanity, regression and partialRegression
 - Retry analyser applied to all tests through an annotation transformer
-- TestNG listener for reporting
+- TestNG listener for logging and reporting
 - Separate config files for QA and PROD environments
 - Test data kept outside the tests, in JSON and Excel files
 - API response validation against JSON schemas
+- Token handling through a dedicated TokenManager
 
 ## Project Structure
-- `src/test/java/pageObjects` - page classes
+- `src/test/java/pageObjects` - page classes for the UI tests
 - `src/test/java/testCases/e2e` - UI and end-to-end test cases
 - `src/test/java/testCases/api` - AutomationExercise API test cases
-- `src/test/java/api/endpoints` - AutomationExercise API endpoints
+- `src/test/java/api/endpoints` - AutomationExercise API endpoints and routes
 - `src/test/java/api/payload` - AutomationExercise API payloads
-- `src/test/java/testCases/petstore` - Petstore API test cases, endpoints, payload and utilities
+- `src/test/java/api/auth` - token management
+- `src/test/java/api/specification` - reusable request and response specifications
+- `src/test/java/testCases/petstore` - Petstore endpoints, payload, utilities and test cases
 - `src/test/java/utilities` - config reader, Excel reader, JSON utility, Faker utility, retry analyser, listener and report manager
-- `src/test/resources` - config files, test data, Excel data and JSON schemas
+- `src/test/resources` - config files, test data, Excel data, JSON schemas and files used for upload tests
 
 ## Test Coverage
 
-### UI and E2E
+### UI and E2E - 5 test cases
 - TC01 - End-to-end user journey
 - TC02 - Invalid login validation
 - TC03 - Product search
@@ -58,15 +66,24 @@ End-to-end test automation framework covering UI and REST API testing, built wit
 - TC13 - Get user account detail by email
 - TC14 - Update user account
 
-### Petstore API - 16 test cases
-- User create, get, update and delete
-- Data-driven tests reading user data from Excel
+Note: this API accepts form data, not a JSON body, and it does not issue an auth token. Those topics are covered separately in the Petstore suite below.
+
+### Petstore API - 22 tests
+- User CRUD flow: create, login, get, update, delete, with a follow-up check that a deleted user returns 404
+- Data-driven tests reading user data from Excel, create, get and delete for each row
+- Auth header test: token extracted from the login response and sent in the Authorization header
+- Cookie test: cookie received from the server and sent back in the next request
+- Payload handling: request body built as a JSON object in code, and request body sent directly from a JSON file
+- File upload test: image uploaded as multipart form data
 
 ## How to Run
 1. Clone the repository
-2. Run `mvn clean test` from the project root
+2. Run the full suite from the project root:
+   `mvn clean test`
    OR run `testng.xml` as a TestNG Suite from Eclipse
-3. To run only the AutomationExercise API tests: `mvn test -DsuiteXmlFile=testng-api.xml`
-4. To run only the Petstore API tests: `mvn test -DsuiteXmlFile=testng-petstore.xml`
+3. Run only the AutomationExercise API tests:
+   `mvn test -DsuiteXmlFile=testng-api.xml`
+4. Run only the Petstore API tests:
+   `mvn test -DsuiteXmlFile=testng-petstore.xml`
 5. Reports are generated in the `reports` folder
 6. Logs are generated in the `logs` folder
