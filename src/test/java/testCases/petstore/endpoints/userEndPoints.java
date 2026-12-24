@@ -23,6 +23,7 @@ public class userEndPoints {
                 .pathParam("username", userName)
                 .when()
                 .get("/user/{username}");
+        
         return response;
     }
 
@@ -42,6 +43,15 @@ public class userEndPoints {
                 .pathParam("username", userName)
                 .when()
                 .delete("/user/{username}");
+        return response;
+    }
+    public static Response loginUser(String userName, String password) {
+        Response response = given()
+                .spec(SpecFactory.petstoreBaseSpec())
+                .queryParam("username", userName)
+                .queryParam("password", password)
+                .when()
+                .get("/user/login");
         return response;
     }
 }

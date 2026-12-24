@@ -51,4 +51,5 @@ public class ProductEndpoints {
                 .post("/searchProduct");
         return response;
     }
+    
 }

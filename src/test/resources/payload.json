@@ -1,0 +1,10 @@
+{
+  "id": 777001,
+  "username": "payloadtest.user99",
+  "firstName": "Payload",
+  "lastName": "Test",
+  "email": "payload99@example.com",
+  "password": "test123",
+  "phone": "9999999999",
+  "userStatus": 0
+}

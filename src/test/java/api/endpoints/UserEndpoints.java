@@ -72,6 +72,7 @@ public class UserEndpoints {
                 .get("/getUserDetailByEmail");
         return response;
     }
+    
 
     // Delete Account
     public static Response deleteUser(String email, String password) {
@@ -106,6 +107,16 @@ public class UserEndpoints {
                 .formParam("mobile_number", payload.getMobile_number())
                 .when()
                 .put("/updateAccount");
+        return response;
+    }
+    
+    public static Response loginUser(String userName, String password) {
+        Response response = given()
+                .spec(SpecFactory.petstoreBaseSpec())
+                .queryParam("username", userName)
+                .queryParam("password", password)
+                .when()
+                .get("/user/login");
         return response;
     }
     
