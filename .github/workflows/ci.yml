@@ -7,9 +7,10 @@ on:
     branches: [ main ]
 
 jobs:
-    ui-tests:
+  ui-tests:
     # Site bot-check blocks GitHub runners, returns verification page
     continue-on-error: true
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
