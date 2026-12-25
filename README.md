@@ -1,14 +1,14 @@
 # AutomationExercise E2E Framework
 
-[![CI](https://github.com/pawankumarmengji4-jpg/AutomationExercise-E2E-Framework/actions/workflows/ci.yml/badge.svg)](https://github.com/pawankumarmengji4-jpg/AutomationExercise-E2E-Framework/actions/workflows/ci.yml)
-
 End-to-end test automation framework covering UI and REST API testing, built with Selenium WebDriver, Rest Assured and TestNG.
 
 The framework tests two applications:
+
 - **AutomationExercise** - UI end-to-end flows and its REST API
 - **Swagger Petstore** - REST API testing, including topics the AutomationExercise API does not support, such as token based authentication and cookies
 
 ## Tech Stack
+
 - Java
 - Selenium WebDriver
 - Rest Assured
@@ -22,20 +22,22 @@ The framework tests two applications:
 - JSON schema validation for API responses
 
 ## Framework Features
+
 - Page Object Model, page classes in `src/test/java/pageObjects`
 - Layered API design, endpoints, payloads and request/response specifications kept separate from tests
 - ThreadLocal WebDriver, so parallel tests do not interfere with each other
 - ThreadLocal ExtentTest, so parallel results are reported correctly
 - Parallel execution, UI suite runs with thread-count 2, API suite with thread-count 10
 - Tests grouped as smoke, sanity, regression and partialRegression
-- Retry analyser applied to all tests through an annotation transformer
-- TestNG listener for logging and reporting
+- Retry analyser applied to tests through an annotation transformer
+- TestNG listener for logging, screenshots and reporting
 - Separate config files for QA and PROD environments
 - Test data kept outside the tests, in JSON and Excel files
 - API response validation against JSON schemas
 - Token handling through a dedicated TokenManager
 
 ## Project Structure
+
 - `src/test/java/pageObjects` - page classes for the UI tests
 - `src/test/java/testCases/e2e` - UI and end-to-end test cases
 - `src/test/java/testCases/api` - AutomationExercise API test cases
@@ -50,6 +52,7 @@ The framework tests two applications:
 ## Test Coverage
 
 ### UI and E2E - 5 test cases
+
 - TC01 - End-to-end user journey
 - TC02 - Invalid login validation
 - TC03 - Product search
@@ -57,6 +60,7 @@ The framework tests two applications:
 - TC05 - Place order
 
 ### AutomationExercise API - 10 test cases
+
 - TC01 - Get all products list
 - TC02 - Get all brands list
 - TC03 - Search product
@@ -71,6 +75,7 @@ The framework tests two applications:
 Note: this API accepts form data, not a JSON body, and it does not issue an auth token. Those topics are covered separately in the Petstore suite below.
 
 ### Petstore API - 22 tests
+
 - User CRUD flow: create, login, get, update, delete, with a follow-up check that a deleted user returns 404
 - Data-driven tests reading user data from Excel, create, get and delete for each row
 - Auth header test: token extracted from the login response and sent in the Authorization header
@@ -79,13 +84,31 @@ Note: this API accepts form data, not a JSON body, and it does not issue an auth
 - File upload test: image uploaded as multipart form data
 
 ## How to Run
-1. Clone the repository
-2. Run the full suite from the project root:
-   `mvn clean test`
-   OR run `testng.xml` as a TestNG Suite from Eclipse
-3. Run only the AutomationExercise API tests:
-   `mvn test -DsuiteXmlFile=testng-api.xml`
-4. Run only the Petstore API tests:
-   `mvn test -DsuiteXmlFile=testng-petstore.xml`
-5. Reports are generated in the `reports` folder
-6. Logs are generated in the `logs` folder
+
+Clone the repository, then run from the project root:
+
+```bash
+# Full suite
+mvn clean test
+
+# Only AutomationExercise API tests
+mvn test -DsuiteXmlFile=testng-api.xml
+
+# Only Petstore API tests
+mvn test -DsuiteXmlFile=testng-petstore.xml
+```
+
+The suite can also be run from Eclipse by running `testng.xml` as a TestNG Suite.
+
+- Reports are generated in the `reports` folder
+- Logs are generated in the `logs` folder
+
+## CI/CD
+
+### GitHub Actions
+
+The workflow is defined in `.github/workflows/ci.yml`. It checks out the code, sets up Java and runs the Maven test suite on GitHub's runners, so the tests run automatically without a local machine. Build status and logs are available in the **Actions** tab of this repository.
+
+### Jenkins
+
+A `Jenkinsfile` is included in the project root. The pipeline pulls the code from Git, runs the Maven suite and archives the reports after execution, so results can be reviewed from the Jenkins build page.
