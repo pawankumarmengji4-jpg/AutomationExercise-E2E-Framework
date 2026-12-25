@@ -1,0 +1,2863 @@
+===== Jenkinsfile =====
+pipeline {
+    agent any
+
+    parameters {
+        choice(name: 'SUITE', choices: ['testng-petstore.xml', 'testng-api.xml', 'testng.xml'], description: 'Select test suite to run')
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                checkout scm
+            }
+        }
+        stage('Test') {
+            steps {
+                bat "mvn clean test -DsuiteXmlFile=${params.SUITE}"
+            }
+        }
+    }
+
+    post {
+        always {
+            archiveArtifacts artifacts: 'reports/**', allowEmptyArchive: true
+        }
+    }
+}
+===== README.md =====
+# AutomationExercise E2E Framework
+
+End-to-end test automation framework covering UI and REST API testing, built with Selenium WebDriver, Rest Assured and TestNG.
+
+The framework tests two applications:
+- **AutomationExercise** - UI end-to-end flows and its REST API
+- **Swagger Petstore** - REST API testing, including topics the AutomationExercise API does not support, such as token based authentication and cookies
+
+## Tech Stack
+- Java
+- Selenium WebDriver
+- Rest Assured
+- TestNG
+- Maven
+- Apache POI for Excel test data
+- Java Faker for generating test data
+- Jackson for building JSON payloads in code
+- Log4j2 for logging
+- Extent Reports for reporting
+- JSON schema validation for API responses
+
+## Framework Features
+- Page Object Model, page classes in `src/test/java/pageObjects`
+- Layered API design, endpoints, payloads and request/response specifications kept separate from tests
+- ThreadLocal WebDriver, so parallel tests do not interfere with each other
+- ThreadLocal ExtentTest, so parallel results are reported correctly
+- Parallel execution, UI suite runs with thread-count 2, API suite with thread-count 10
+- Tests grouped as smoke, sanity, regression and partialRegression
+- Retry analyser applied to all tests through an annotation transformer
+- TestNG listener for logging and reporting
+- Separate config files for QA and PROD environments
+- Test data kept outside the tests, in JSON and Excel files
+- API response validation against JSON schemas
+- Token handling through a dedicated TokenManager
+
+## Project Structure
+- `src/test/java/pageObjects` - page classes for the UI tests
+- `src/test/java/testCases/e2e` - UI and end-to-end test cases
+- `src/test/java/testCases/api` - AutomationExercise API test cases
+- `src/test/java/api/endpoints` - AutomationExercise API endpoints and routes
+- `src/test/java/api/payload` - AutomationExercise API payloads
+- `src/test/java/api/auth` - token management
+- `src/test/java/api/specification` - reusable request and response specifications
+- `src/test/java/testCases/petstore` - Petstore endpoints, payload, utilities and test cases
+- `src/test/java/utilities` - config reader, Excel reader, JSON utility, Faker utility, retry analyser, listener and report manager
+- `src/test/resources` - config files, test data, Excel data, JSON schemas and files used for upload tests
+
+## Test Coverage
+
+### UI and E2E - 5 test cases
+- TC01 - End-to-end user journey
+- TC02 - Invalid login validation
+- TC03 - Product search
+- TC04 - Add to cart
+- TC05 - Place order
+
+### AutomationExercise API - 10 test cases
+- TC01 - Get all products list
+- TC02 - Get all brands list
+- TC03 - Search product
+- TC06 - Verify login with valid details
+- TC09 - Verify login with invalid details
+- TC10 - Create account
+- TC11 - Create account with existing email
+- TC12 - Delete account
+- TC13 - Get user account detail by email
+- TC14 - Update user account
+
+Note: this API accepts form data, not a JSON body, and it does not issue an auth token. Those topics are covered separately in the Petstore suite below.
+
+### Petstore API - 22 tests
+- User CRUD flow: create, login, get, update, delete, with a follow-up check that a deleted user returns 404
+- Data-driven tests reading user data from Excel, create, get and delete for each row
+- Auth header test: token extracted from the login response and sent in the Authorization header
+- Cookie test: cookie received from the server and sent back in the next request
+- Payload handling: request body built as a JSON object in code, and request body sent directly from a JSON file
+- File upload test: image uploaded as multipart form data
+
+## How to Run
+1. Clone the repository
+2. Run the full suite from the project root:
+   `mvn clean test`
+   OR run `testng.xml` as a TestNG Suite from Eclipse
+3. Run only the AutomationExercise API tests:
+   `mvn test -DsuiteXmlFile=testng-api.xml`
+4. Run only the Petstore API tests:
+   `mvn test -DsuiteXmlFile=testng-petstore.xml`
+5. Reports are generated in the `reports` folder
+6. Logs are generated in the `logs` folder
+===== pom.xml =====
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>com.automationexercise</groupId>
+  <artifactId>AutomationExercise-E2E-Framework</artifactId>
+  <version>1.0</version>
+
+  <properties>
+    <maven.compiler.source>17</maven.compiler.source>
+    <maven.compiler.target>17</maven.compiler.target>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <cucumber.version>7.18.0</cucumber.version>
+    <suiteXmlFile>testng.xml</suiteXmlFile>
+    <env>qa</env>
+  </properties>
+
+  <dependencies>
+    <!-- Selenium for UI Automation -->
+    <dependency>
+      <groupId>org.seleniumhq.selenium</groupId>
+      <artifactId>selenium-java</artifactId>
+      <version>4.18.1</version>
+    </dependency>
+
+    <!-- WebDriverManager for Driver Management -->
+    <dependency>
+      <groupId>io.github.bonigarcia</groupId>
+      <artifactId>webdrivermanager</artifactId>
+      <version>5.7.0</version>
+    </dependency>
+
+    <!-- RestAssured for API Automation -->
+    <dependency>
+      <groupId>io.rest-assured</groupId>
+      <artifactId>rest-assured</artifactId>
+      <version>5.4.0</version>
+    </dependency>
+
+    <!-- JSON-Path for Response Validation -->
+    <dependency>
+      <groupId>io.rest-assured</groupId>
+      <artifactId>json-path</artifactId>
+      <version>5.4.0</version>
+    </dependency>
+
+    <!-- TestNG for Test Execution -->
+    <dependency>
+      <groupId>org.testng</groupId>
+      <artifactId>testng</artifactId>
+      <version>7.8.0</version>
+    </dependency>
+
+    <!-- Cucumber for BDD -->
+    <dependency>
+      <groupId>io.cucumber</groupId>
+      <artifactId>cucumber-java</artifactId>
+      <version>${cucumber.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>io.cucumber</groupId>
+      <artifactId>cucumber-testng</artifactId>
+      <version>${cucumber.version}</version>
+    </dependency>
+
+    <!-- Extent Reports for HTML Reporting -->
+    <dependency>
+      <groupId>com.aventstack</groupId>
+      <artifactId>extentreports</artifactId>
+      <version>5.1.1</version>
+    </dependency>
+
+    <!-- Apache POI for Excel Data Driven Testing -->
+    <dependency>
+      <groupId>org.apache.poi</groupId>
+      <artifactId>poi-ooxml</artifactId>
+      <version>5.2.5</version>
+    </dependency>
+
+    <!-- Jackson for POJO to JSON Mapping -->
+    <dependency>
+      <groupId>com.fasterxml.jackson.core</groupId>
+      <artifactId>jackson-databind</artifactId>
+      <version>2.16.1</version>
+    </dependency>
+
+    <!-- Gson for JSON Parsing -->
+    <dependency>
+      <groupId>com.google.code.gson</groupId>
+      <artifactId>gson</artifactId>
+      <version>2.10.1</version>
+    </dependency>
+
+    <!-- JavaFaker for Test Data Generation -->
+    <dependency>
+      <groupId>com.github.javafaker</groupId>
+      <artifactId>javafaker</artifactId>
+      <version>1.0.2</version>
+    </dependency>
+
+    <!-- Log4j for Logging -->
+    <dependency>
+      <groupId>org.apache.logging.log4j</groupId>
+      <artifactId>log4j-core</artifactId>
+      <version>2.22.1</version>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.logging.log4j</groupId>
+      <artifactId>log4j-api</artifactId>
+      <version>2.22.1</version>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.logging.log4j</groupId>
+      <artifactId>log4j-slf4j2-impl</artifactId>
+      <version>2.22.1</version>
+    </dependency>
+
+    <!-- Commons IO for File Operations -->
+    <dependency>
+      <groupId>commons-io</groupId>
+      <artifactId>commons-io</artifactId>
+      <version>2.15.1</version>
+    </dependency>
+
+    <!-- Hamcrest for Assertions -->
+    <dependency>
+      <groupId>org.hamcrest</groupId>
+      <artifactId>hamcrest</artifactId>
+      <version>2.2</version>
+    </dependency>
+
+    <!-- MySQL Connector for DB Validation -->
+    <dependency>
+      <groupId>com.mysql</groupId>
+      <artifactId>mysql-connector-j</artifactId>
+      <version>8.3.0</version>
+    </dependency>
+
+    <dependency>
+      <groupId>net.datafaker</groupId>
+      <artifactId>datafaker</artifactId>
+      <version>3.0.0</version>
+    </dependency>
+
+    <!-- JSON Schema Validation -->
+    <dependency>
+      <groupId>io.rest-assured</groupId>
+      <artifactId>json-schema-validator</artifactId>
+      <version>5.4.0</version>
+    </dependency>
+
+    <!-- ScribeJava for OAuth -->
+    <dependency>
+      <groupId>com.github.scribejava</groupId>
+      <artifactId>scribejava-apis</artifactId>
+      <version>8.3.3</version>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <plugins>
+      <!-- Compiler Plugin for Java 17 -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <version>3.11.0</version>
+        <configuration>
+          <source>17</source>
+          <target>17</target>
+        </configuration>
+      </plugin>
+
+      <!-- Surefire Plugin for TestNG Execution via Maven and Jenkins -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <version>3.2.2</version>
+        <configuration>
+          <suiteXmlFiles>
+            <suiteXmlFile>${suiteXmlFile}</suiteXmlFile>
+          </suiteXmlFiles>
+        </configuration>
+      </plugin>
+    </plugins>
+  </build>
+</project>
+===== src/test/java/api/auth/TokenManager.java =====
+package api.auth;
+
+public class TokenManager {
+
+    private static String token;
+
+    public static void setToken(String newToken) {
+        token = newToken;
+    }
+
+    public static String getToken() {
+        return token;
+    }
+
+    public static boolean hasToken() {
+        return token != null && !token.isEmpty();
+    }
+
+    public static void clearToken() {
+        token = null;
+    }
+}
+===== src/test/java/api/endpoints/ProductEndpoints.java =====
+package api.endpoints;
+
+import static io.restassured.RestAssured.given;
+
+import api.specification.SpecFactory;
+import io.restassured.response.Response;
+
+public class ProductEndpoints {
+
+    // Get All Products
+    public static Response getAllProducts() {
+        Response response = given()
+                .spec(SpecFactory.baseSpec())
+                .when()
+                .get("/productsList");
+        return response;
+    }
+
+    // Get All Brands
+    public static Response getAllBrands() {
+        Response response = given()
+                .spec(SpecFactory.baseSpec())
+                .when()
+                .get("/brandsList");
+        return response;
+    }
+
+    // Search Product
+    public static Response searchProduct(String product) {
+        return given()
+                .spec(SpecFactory.formSpec())
+                .formParam("search_product", product)
+                .when()
+                .post("/searchProduct");
+    }
+
+    // Update All Products (PUT - Not Supported)
+    public static Response putAllProducts() {
+        Response response = given()
+                .spec(SpecFactory.baseSpec())
+                .when()
+                .put("/productsList");
+        return response;
+    }
+
+    // Search Product Without Parameter
+    public static Response searchProductWithoutParam() {
+        Response response = given()
+                .spec(SpecFactory.formSpec())
+                .when()
+                .post("/searchProduct");
+        return response;
+    }
+    
+}
+===== src/test/java/api/endpoints/Routes.java =====
+package api.endpoints;
+
+import utilities.ReadConfig;
+
+public class Routes {
+
+    public static ReadConfig config = new ReadConfig();
+    public static String base_url = config.getApiBaseUrl();
+
+    // UI URLs
+    public static String ui_url = config.getUiUrl();
+    public static String ui_login_url = ui_url + "/login";
+    public static String ui_products_url = ui_url + "/products";
+    public static String ui_cart_url = ui_url + "/view_cart";
+
+}
+===== src/test/java/api/endpoints/UserEndpoints.java =====
+package api.endpoints;
+import api.specification.SpecFactory;
+
+import static io.restassured.RestAssured.given;
+
+import api.payload.UserPayload;
+import io.restassured.response.Response;
+
+public class UserEndpoints {
+
+    // Create Account
+    public static Response createUser(UserPayload payload) {
+        Response response = given()
+                .formParam("name", payload.getName())
+                .spec(SpecFactory.formSpec())
+                .formParam("email", payload.getEmail())
+                .formParam("password", payload.getPassword())
+                .formParam("title", payload.getTitle())
+                .formParam("birth_date", payload.getBirth_date())
+                .formParam("birth_month", payload.getBirth_month())
+                .formParam("birth_year", payload.getBirth_year())
+                .formParam("firstname", payload.getFirstname())
+                .formParam("lastname", payload.getLastname())
+                .formParam("company", payload.getCompany())
+                .formParam("address1", payload.getAddress1())
+                .formParam("address2", payload.getAddress2())
+                .formParam("country", payload.getCountry())
+                .formParam("zipcode", payload.getZipcode())
+                .formParam("state", payload.getState())
+                .formParam("city", payload.getCity())
+                .formParam("mobile_number", payload.getMobile_number())
+                .when()
+                .post("/createAccount");
+        return response;
+    }
+
+    // Verify Login
+    public static Response verifyLogin(String email, String password) {
+        Response response = given()
+                .spec(SpecFactory.formSpec())
+                .formParam("email", email)
+                .formParam("password", password)
+                .when()
+                .post("/verifyLogin");
+        return response;
+    }
+
+    // Verify Login Without Email
+    public static Response verifyLoginWithoutEmail(String password) {
+        Response response = given()
+        		.spec(SpecFactory.formSpec())
+                .formParam("password", password)
+                .when()
+                .post("/verifyLogin");
+        return response;
+    }
+
+    // Delete Verify Login
+    public static Response deleteVerifyLogin() {
+        Response response = given()
+                .spec(SpecFactory.baseSpec())
+                .when()
+                .delete("/verifyLogin");
+        return response;
+    }
+    // Get User Detail
+    public static Response getUserDetail(String email) {
+        Response response = given()
+                .spec(SpecFactory.baseSpec())
+                .queryParam("email", email)
+                .when()
+                .get("/getUserDetailByEmail");
+        return response;
+    }
+    
+
+    // Delete Account
+    public static Response deleteUser(String email, String password) {
+        Response response = given()
+                .spec(SpecFactory.formSpec())
+                .formParam("email", email)
+                .formParam("password", password)
+                .when()
+                .delete("/deleteAccount");
+        return response;
+    }
+    // Update Account
+    public static Response updateUser(UserPayload payload) {
+        Response response = given()
+        		.spec(SpecFactory.formSpec())
+                .formParam("name", payload.getName())
+                .formParam("email", payload.getEmail())
+                .formParam("password", payload.getPassword())
+                .formParam("title", payload.getTitle())
+                .formParam("birth_date", payload.getBirth_date())
+                .formParam("birth_month", payload.getBirth_month())
+                .formParam("birth_year", payload.getBirth_year())
+                .formParam("firstname", payload.getFirstname())
+                .formParam("lastname", payload.getLastname())
+                .formParam("company", payload.getCompany())
+                .formParam("address1", payload.getAddress1())
+                .formParam("address2", payload.getAddress2())
+                .formParam("country", payload.getCountry())
+                .formParam("zipcode", payload.getZipcode())
+                .formParam("state", payload.getState())
+                .formParam("city", payload.getCity())
+                .formParam("mobile_number", payload.getMobile_number())
+                .when()
+                .put("/updateAccount");
+        return response;
+    }
+    
+    public static Response loginUser(String userName, String password) {
+        Response response = given()
+                .spec(SpecFactory.petstoreBaseSpec())
+                .queryParam("username", userName)
+                .queryParam("password", password)
+                .when()
+                .get("/user/login");
+        return response;
+    }
+    
+}
+===== src/test/java/api/payload/UserPayload.java =====
+package api.payload;
+
+public class UserPayload {
+
+    private String name;
+    private String email;
+    private String password;
+    private String title;
+    private String birth_date;
+    private String birth_month;
+    private String birth_year;
+    private String firstname;
+    private String lastname;
+    private String company;
+    private String address1;
+    private String address2;
+    private String country;
+    private String zipcode;
+    private String state;
+    private String city;
+    private String mobile_number;
+
+    public String getName() {
+        return name;
+    }
+
+    public void setName(String name) {
+        this.name = name;
+    }
+
+    public String getEmail() {
+        return email;
+    }
+
+    public void setEmail(String email) {
+        this.email = email;
+    }
+
+    public String getPassword() {
+        return password;
+    }
+
+    public void setPassword(String password) {
+        this.password = password;
+    }
+
+    public String getTitle() {
+        return title;
+    }
+
+    public void setTitle(String title) {
+        this.title = title;
+    }
+
+    public String getBirth_date() {
+        return birth_date;
+    }
+
+    public void setBirth_date(String birth_date) {
+        this.birth_date = birth_date;
+    }
+
+    public String getBirth_month() {
+        return birth_month;
+    }
+
+    public void setBirth_month(String birth_month) {
+        this.birth_month = birth_month;
+    }
+
+    public String getBirth_year() {
+        return birth_year;
+    }
+
+    public void setBirth_year(String birth_year) {
+        this.birth_year = birth_year;
+    }
+
+    public String getFirstname() {
+        return firstname;
+    }
+
+    public void setFirstname(String firstname) {
+        this.firstname = firstname;
+    }
+
+    public String getLastname() {
+        return lastname;
+    }
+
+    public void setLastname(String lastname) {
+        this.lastname = lastname;
+    }
+
+    public String getCompany() {
+        return company;
+    }
+
+    public void setCompany(String company) {
+        this.company = company;
+    }
+
+    public String getAddress1() {
+        return address1;
+    }
+
+    public void setAddress1(String address1) {
+        this.address1 = address1;
+    }
+
+    public String getAddress2() {
+        return address2;
+    }
+
+    public void setAddress2(String address2) {
+        this.address2 = address2;
+    }
+
+    public String getCountry() {
+        return country;
+    }
+
+    public void setCountry(String country) {
+        this.country = country;
+    }
+
+    public String getZipcode() {
+        return zipcode;
+    }
+
+    public void setZipcode(String zipcode) {
+        this.zipcode = zipcode;
+    }
+
+    public String getState() {
+        return state;
+    }
+
+    public void setState(String state) {
+        this.state = state;
+    }
+
+    public String getCity() {
+        return city;
+    }
+
+    public void setCity(String city) {
+        this.city = city;
+    }
+
+    public String getMobile_number() {
+        return mobile_number;
+    }
+
+    public void setMobile_number(String mobile_number) {
+        this.mobile_number = mobile_number;
+    }
+}
+===== src/test/java/api/specification/SpecFactory.java =====
+package api.specification;
+
+import static org.hamcrest.Matchers.equalTo;
+
+import api.endpoints.Routes;
+import io.restassured.builder.RequestSpecBuilder;
+import io.restassured.builder.ResponseSpecBuilder;
+import io.restassured.http.ContentType;
+import io.restassured.specification.RequestSpecification;
+import io.restassured.specification.ResponseSpecification;
+
+public class SpecFactory {
+
+    public static RequestSpecification formSpec() {
+        return new RequestSpecBuilder()
+                .setBaseUri(Routes.base_url)
+                .setContentType(ContentType.URLENC)
+                .build();
+    }
+
+    public static RequestSpecification baseSpec() {
+        return new RequestSpecBuilder()
+                .setBaseUri(Routes.base_url)
+                .build();
+    }
+
+    public static RequestSpecification petstoreBaseSpec() {
+        RequestSpecBuilder builder = new RequestSpecBuilder()
+                .setBaseUri(testCases.petstore.endpoints.Routes.base_url)
+                .setAccept(ContentType.JSON);
+
+        if (api.auth.TokenManager.hasToken()) {
+            builder.addHeader("Authorization", "Bearer " + api.auth.TokenManager.getToken());
+        }
+
+        return builder.build();
+    }
+
+    public static RequestSpecification jsonSpec() {
+        return new RequestSpecBuilder()
+                .addRequestSpecification(petstoreBaseSpec())
+                .setContentType(ContentType.JSON)
+                .build();
+    }
+
+    public static ResponseSpecification responseSpec(int expectedResponseCode) {
+        return new ResponseSpecBuilder()
+                .expectStatusCode(200)
+                .expectBody("responseCode", equalTo(expectedResponseCode))
+                .build();
+    }
+
+    public static ResponseSpecification petstoreResponseSpec() {
+        return new ResponseSpecBuilder()
+                .expectStatusCode(200)
+                .expectContentType(ContentType.JSON)
+                .build();
+    }
+    
+}
+===== src/test/java/pageObjects/CartPage.java =====
+package pageObjects;
+
+import org.openqa.selenium.WebDriver;
+import org.openqa.selenium.WebElement;
+import org.openqa.selenium.support.FindBy;
+import org.openqa.selenium.support.PageFactory;
+import java.util.List;
+
+public class CartPage {
+
+    WebDriver driver;
+
+    public CartPage(WebDriver driver) {
+        this.driver = driver;
+        PageFactory.initElements(driver, this);
+    }
+
+    @FindBy(xpath = "//td[@class='cart_description']//a")
+    List<WebElement> cartProducts;
+
+    @FindBy(xpath = "//a[text()='Proceed To Checkout']")
+    WebElement btnCheckout;
+
+    public boolean isProductInCart(String productName) {
+        for (WebElement p : cartProducts) {
+            if (p.getText().contains(productName)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public int getCartCount() {
+        try {
+            new org.openqa.selenium.support.ui.WebDriverWait(driver, java.time.Duration.ofSeconds(10))
+                .until(d -> cartProducts.size() > 0);
+        } catch (Exception e) {
+        	// Nothing appeared even after 10 seconds, cart is actually empty
+        }
+        return cartProducts.size();
+    }
+    
+    public void clickProceedToCheckout() {
+        btnCheckout.click();
+    }
+}
+===== src/test/java/pageObjects/CheckoutPage.java =====
+package pageObjects;
+
+import org.openqa.selenium.JavascriptExecutor;
+import org.openqa.selenium.WebDriver;
+import org.openqa.selenium.WebElement;
+import org.openqa.selenium.support.FindBy;
+import org.openqa.selenium.support.PageFactory;
+
+public class CheckoutPage {
+
+    WebDriver driver;
+
+    public CheckoutPage(WebDriver driver) {
+        this.driver = driver;
+        PageFactory.initElements(driver, this);
+    }
+
+    @FindBy(xpath = "//a[text()='Place Order']")
+    WebElement btnPlaceOrder;
+
+    @FindBy(name = "name_on_card")
+    WebElement txtNameOnCard;
+
+    @FindBy(name = "card_number")
+    WebElement txtCardNumber;
+
+    @FindBy(name = "cvc")
+    WebElement txtCvc;
+
+    @FindBy(name = "expiry_month")
+    WebElement txtExpiryMonth;
+
+    @FindBy(name = "expiry_year")
+    WebElement txtExpiryYear;
+
+    @FindBy(id = "submit")
+    WebElement btnPay;
+
+    @FindBy(xpath = "//p[text()='Congratulations! Your order has been confirmed!']")
+    WebElement lblOrderConfirmed;
+
+    public void clickPlaceOrder() {
+        btnPlaceOrder.click();
+    }
+
+    public void enterPaymentDetails() {
+        txtNameOnCard.sendKeys("Test User");
+        txtCardNumber.sendKeys("4111111111111111");
+        txtCvc.sendKeys("123");
+        txtExpiryMonth.sendKeys("12");
+        txtExpiryYear.sendKeys("2030");
+
+        // Normal click fails when an ad / overlay covers the button, so using JS click
+        JavascriptExecutor js = (JavascriptExecutor) driver;
+        js.executeScript("arguments[0].scrollIntoView(true);", btnPay);
+        js.executeScript("arguments[0].click();", btnPay);
+    }
+
+    public boolean isOrderConfirmed() {
+        try {
+            return lblOrderConfirmed.isDisplayed();
+        } catch (Exception e) {
+            return false;
+        }
+    }
+}
+===== src/test/java/pageObjects/LoginPage.java =====
+package pageObjects;
+
+import org.openqa.selenium.WebDriver;
+import org.openqa.selenium.WebElement;
+import org.openqa.selenium.support.FindBy;
+import org.openqa.selenium.support.PageFactory;
+
+public class LoginPage {
+
+    WebDriver driver;
+
+    public LoginPage(WebDriver driver) {
+        this.driver = driver;
+        PageFactory.initElements(driver, this);
+    }
+
+    @FindBy(name = "email")
+    WebElement txtEmail;
+
+    @FindBy(name = "password")
+    WebElement txtPassword;
+
+    @FindBy(xpath = "//button[text()='Login']")
+    WebElement btnLogin;
+
+    @FindBy(xpath = "//a[contains(text(),'Logged in as')]")
+    WebElement lblLoggedInAs;
+
+    @FindBy(xpath = "//p[contains(text(),'Your email or password is incorrect')]")
+    WebElement lblErrorMsg;
+
+    public void setEmail(String email) {
+        txtEmail.clear();
+        txtEmail.sendKeys(email);
+    }
+
+    public void setPassword(String password) {
+        txtPassword.clear();
+        txtPassword.sendKeys(password);
+    }
+
+    public void clickLogin() {
+        btnLogin.click();
+    }
+
+    public void login(String email, String password) {
+        setEmail(email);
+        setPassword(password);
+        clickLogin();
+    }
+
+    public boolean isLoggedIn() {
+        try {
+            return lblLoggedInAs.isDisplayed();
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    public boolean isErrorDisplayed() {
+        try {
+            return lblErrorMsg.isDisplayed();
+        } catch (Exception e) {
+            return false;
+        }
+    }
+}
+===== src/test/java/pageObjects/ProductsPage.java =====
+package pageObjects;
+
+import java.time.Duration;
+import java.util.List;
+
+import org.openqa.selenium.JavascriptExecutor;
+import org.openqa.selenium.WebDriver;
+import org.openqa.selenium.WebElement;
+import org.openqa.selenium.support.FindBy;
+import org.openqa.selenium.support.PageFactory;
+import org.openqa.selenium.support.ui.ExpectedConditions;
+import org.openqa.selenium.support.ui.WebDriverWait;
+
+public class ProductsPage {
+
+    WebDriver driver;
+
+    public ProductsPage(WebDriver driver) {
+        this.driver = driver;
+        PageFactory.initElements(driver, this);
+    }
+
+    @FindBy(xpath = "//h2[text()='All Products']")
+    WebElement lblAllProducts;
+
+    @FindBy(xpath = "//div[@class='features_items']//div[@class='productinfo text-center']//p")
+    List<WebElement> allProducts;
+
+    @FindBy(id = "search_product")
+    WebElement txtSearch;
+
+    @FindBy(id = "submit_search")
+    WebElement btnSearch;
+
+    @FindBy(xpath = "//h2[text()='Searched Products']")
+    WebElement lblSearchedProducts;
+
+    @FindBy(xpath = "(//a[text()='Add to cart'])[1]")
+    WebElement btnAddToCart;
+
+    @FindBy(xpath = "//u[text()='View Cart']")
+    WebElement btnViewCart;
+
+    public boolean isAllProductsDisplayed() {
+        try {
+            return lblAllProducts.isDisplayed();
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    public void searchProduct(String productName) {
+        txtSearch.clear();
+        txtSearch.sendKeys(productName);
+        ((JavascriptExecutor) driver).executeScript("arguments[0].click();", btnSearch);
+    }
+
+    public void addFirstProductToCart() {
+        new WebDriverWait(driver, Duration.ofSeconds(10)).until(ExpectedConditions.elementToBeClickable(btnAddToCart));
+        ((JavascriptExecutor) driver).executeScript("arguments[0].scrollIntoView({block:'center'}); arguments[0].click();", btnAddToCart);
+    }
+
+    public void clickViewCart() {
+        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(10));
+        wait.until(ExpectedConditions.elementToBeClickable(btnViewCart));
+        btnViewCart.click();
+    }
+    public boolean isSearchedProductsDisplayed() {
+        try {
+            return lblSearchedProducts.isDisplayed();
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    public int getProductsCount() {
+        return allProducts.size();
+    }
+}
+===== src/test/java/testCases/api/BaseTest.java =====
+package testCases.api;
+
+import java.lang.reflect.Method;
+import java.time.Duration;
+
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+import org.openqa.selenium.WebDriver;
+import org.openqa.selenium.chrome.ChromeDriver;
+import org.openqa.selenium.edge.EdgeDriver;
+import org.openqa.selenium.firefox.FirefoxDriver;
+import org.testng.annotations.AfterMethod;
+import org.testng.annotations.BeforeMethod;
+import org.testng.annotations.Listeners;
+
+import io.github.bonigarcia.wdm.WebDriverManager;
+import utilities.ReadConfig;
+
+@Listeners(utilities.TestListener.class)
+public class BaseTest {
+
+    private static ThreadLocal<WebDriver> driver = new ThreadLocal<>();
+    public ReadConfig config = new ReadConfig();
+    public Logger logger = LogManager.getLogger(this.getClass());
+
+    public WebDriver getDriver() {
+        return driver.get();
+    }
+
+    @BeforeMethod(alwaysRun = true)
+    public void setup(Method method) {
+        String browser = config.getBrowser();
+        WebDriver localDriver;
+
+        if (browser.equalsIgnoreCase("chrome")) {
+            WebDriverManager.chromedriver().setup();
+            localDriver = new ChromeDriver();
+        } else if (browser.equalsIgnoreCase("firefox")) {
+            WebDriverManager.firefoxdriver().setup();
+            localDriver = new FirefoxDriver();
+        } else if (browser.equalsIgnoreCase("edge")) {
+            WebDriverManager.edgedriver().setup();
+            localDriver = new EdgeDriver();
+        } else {
+            throw new IllegalArgumentException("Unsupported browser: " + browser);
+        }
+
+        driver.set(localDriver);
+        getDriver().manage().window().maximize();
+        getDriver().manage().timeouts().implicitlyWait(Duration.ofSeconds(10));
+        getDriver().get(config.getUiUrl());
+        logger.info("Browser launched: " + browser);
+        logger.info("Opened URL: " + config.getUiUrl());
+    }
+
+    @AfterMethod(alwaysRun = true)
+    public void tearDown() {
+        if (getDriver() != null) {
+            getDriver().quit();
+            driver.remove();
+            logger.info("Browser closed");
+        }
+    }
+}
+===== src/test/java/testCases/api/TC01_API_GetAllProducts.java =====
+package testCases.api;
+
+import static io.restassured.module.jsv.JsonSchemaValidator.matchesJsonSchemaInClasspath;
+import static org.hamcrest.Matchers.greaterThan;
+import static org.hamcrest.Matchers.notNullValue;
+
+import org.testng.annotations.Test;
+
+import api.endpoints.ProductEndpoints;
+import api.specification.SpecFactory;
+import io.restassured.RestAssured;
+import io.restassured.parsing.Parser;
+import io.restassured.response.Response;
+
+public class TC01_API_GetAllProducts {
+
+    @Test
+    public void testGetAllProducts() {
+
+        RestAssured.registerParser("text/html", Parser.JSON);
+
+        Response response = ProductEndpoints.getAllProducts();
+
+        System.out.println(response.jsonPath().prettify());
+
+        response.then()
+            .spec(SpecFactory.responseSpec(200))
+            .body(matchesJsonSchemaInClasspath("schema/products.json"))
+            .body("products.size()", greaterThan(0))
+            .body("products[0].name", notNullValue());
+    }
+}
+===== src/test/java/testCases/api/TC02_API_GetAllBrands.java =====
+package testCases.api;
+
+import org.testng.Assert;
+import org.testng.annotations.Test;
+
+import api.endpoints.ProductEndpoints;
+import api.specification.SpecFactory;
+import io.restassured.response.Response;
+
+public class TC02_API_GetAllBrands {
+
+    @Test
+    public void testGetAllBrands() {
+
+        Response response = ProductEndpoints.getAllBrands();
+
+        System.out.println(response.jsonPath().prettify());
+
+        response.then()
+            .spec(SpecFactory.responseSpec(200));
+
+        int totalBrands = response.jsonPath().getList("brands").size();
+        Assert.assertTrue(totalBrands > 0, "Brands list empty hai");
+
+        String firstBrand = response.jsonPath().getString("brands[0].brand");
+        Assert.assertNotNull(firstBrand);
+
+        System.out.println("Total Brands: " + totalBrands);
+        System.out.println("First Brand: " + firstBrand);
+    }
+}
+===== src/test/java/testCases/api/TC03_API_SearchProduct.java =====
+package testCases.api;
+
+import static io.restassured.module.jsv.JsonSchemaValidator.matchesJsonSchemaInClasspath;
+import static org.hamcrest.Matchers.containsStringIgnoringCase;
+import static org.hamcrest.Matchers.greaterThan;
+import static org.hamcrest.Matchers.containsString;
+
+import org.testng.annotations.Test;
+
+import api.endpoints.ProductEndpoints;
+import api.specification.SpecFactory;
+import io.restassured.RestAssured;
+import io.restassured.parsing.Parser;
+import io.restassured.response.Response;
+import utilities.JsonUtil;
+
+public class TC03_API_SearchProduct {
+
+    @Test
+    public void testSearchProduct() {
+
+        RestAssured.registerParser("text/html", Parser.JSON);
+
+        String searchTerm = JsonUtil.getSearchProduct();
+        Response response = ProductEndpoints.searchProduct(searchTerm);
+
+        System.out.println(response.jsonPath().prettify());
+
+        response.then()
+            .spec(SpecFactory.responseSpec(200))
+            .log().ifValidationFails()
+            .header("Content-Type", containsString("text/html"))
+            .body(matchesJsonSchemaInClasspath("schema/products.json"))
+            .body("products.size()", greaterThan(0))
+            .body("products[0].name", containsStringIgnoringCase(searchTerm));
+    }
+}
+===== src/test/java/testCases/api/TC06_VerifyLoginTest.java =====
+package testCases.api;
+
+import static io.restassured.module.jsv.JsonSchemaValidator.matchesJsonSchemaInClasspath;
+import static org.hamcrest.Matchers.equalTo;
+
+import org.testng.annotations.Test;
+
+import api.endpoints.UserEndpoints;
+import api.payload.UserPayload;
+import api.specification.SpecFactory;
+import io.restassured.RestAssured;
+import io.restassured.parsing.Parser;
+import io.restassured.response.Response;
+import utilities.JsonUtil;
+
+public class TC06_VerifyLoginTest {
+
+    @Test
+    public void testVerifyLogin() {
+
+        RestAssured.registerParser("text/html", Parser.JSON);
+
+        UserPayload validUser = JsonUtil.getValidLoginUser();
+        Response response = UserEndpoints.verifyLogin(validUser.getEmail(), validUser.getPassword());
+
+        System.out.println(response.asString());
+
+        response.then()
+            .spec(SpecFactory.responseSpec(200))
+            .body(matchesJsonSchemaInClasspath("schema/message.json"))
+            .body("message", equalTo("User exists!"));
+    }
+}
+===== src/test/java/testCases/api/TC09_VerifyLoginInvalidDetailsTest.java =====
+package testCases.api;
+
+import static io.restassured.module.jsv.JsonSchemaValidator.matchesJsonSchemaInClasspath;
+import static org.hamcrest.Matchers.equalTo;
+
+import org.testng.annotations.Test;
+
+import api.endpoints.UserEndpoints;
+import api.payload.UserPayload;
+import api.specification.SpecFactory;
+import io.restassured.RestAssured;
+import io.restassured.parsing.Parser;
+import io.restassured.response.Response;
+import utilities.JsonUtil;
+
+public class TC09_VerifyLoginInvalidDetailsTest {
+
+    @Test
+    public void testVerifyLoginInvalidDetails() {
+
+        RestAssured.registerParser("text/html", Parser.JSON);
+
+        UserPayload invalidUser = JsonUtil.getInvalidLoginUser();
+        Response response = UserEndpoints.verifyLogin(invalidUser.getEmail(), invalidUser.getPassword());
+
+        System.out.println(response.asString());
+
+        response.then()
+            .spec(SpecFactory.responseSpec(404))
+            .body(matchesJsonSchemaInClasspath("schema/message.json"))
+            .body("message", equalTo("User not found!"));
+    }
+}
+===== src/test/java/testCases/api/TC10_CreateAccountTest.java =====
+package testCases.api;
+
+import static io.restassured.module.jsv.JsonSchemaValidator.matchesJsonSchemaInClasspath;
+import static org.hamcrest.Matchers.equalTo;
+
+import org.testng.annotations.Test;
+
+import api.endpoints.UserEndpoints;
+import api.payload.UserPayload;
+import api.specification.SpecFactory;
+import io.restassured.RestAssured;
+import io.restassured.parsing.Parser;
+import io.restassured.response.Response;
+import utilities.FakerUtils;
+import utilities.JsonUtil;
+
+public class TC10_CreateAccountTest {
+
+    @Test
+    public void testCreateAccount() {
+
+        RestAssured.registerParser("text/html", Parser.JSON);
+
+        UserPayload payload = JsonUtil.getFirstUser();
+        payload.setEmail(FakerUtils.getUniqueEmail());
+
+        Response response = UserEndpoints.createUser(payload);
+
+        System.out.println(response.asString());
+
+        response.then()
+            .spec(SpecFactory.responseSpec(201))
+            .body(matchesJsonSchemaInClasspath("schema/message.json"))
+            .body("message", equalTo("User created!"));
+    }
+}
+===== src/test/java/testCases/api/TC11_CreateAccountExistingEmailTest.java =====
+package testCases.api;
+
+import static io.restassured.module.jsv.JsonSchemaValidator.matchesJsonSchemaInClasspath;
+import static org.hamcrest.Matchers.equalTo;
+
+import org.testng.annotations.Test;
+
+import api.endpoints.UserEndpoints;
+import api.payload.UserPayload;
+import api.specification.SpecFactory;
+import io.restassured.RestAssured;
+import io.restassured.parsing.Parser;
+import io.restassured.response.Response;
+import utilities.JsonUtil;
+
+public class TC11_CreateAccountExistingEmailTest {
+
+    @Test
+    public void testCreateAccountWithExistingEmail() {
+
+        RestAssured.registerParser("text/html", Parser.JSON);
+
+        UserPayload payload = JsonUtil.getFirstUser();
+        payload.setEmail(JsonUtil.getValidLoginUser().getEmail());
+
+        Response response = UserEndpoints.createUser(payload);
+
+        System.out.println(response.asString());
+
+        response.then()
+            .spec(SpecFactory.responseSpec(400))
+            .body(matchesJsonSchemaInClasspath("schema/message.json"))
+            .body("message", equalTo("Email already exists!"));
+    }
+}
+===== src/test/java/testCases/api/TC12_DeleteAccountTest.java =====
+package testCases.api;
+
+import static io.restassured.module.jsv.JsonSchemaValidator.matchesJsonSchemaInClasspath;
+import static org.hamcrest.Matchers.equalTo;
+
+import org.testng.annotations.Test;
+
+import api.endpoints.UserEndpoints;
+import api.payload.UserPayload;
+import api.specification.SpecFactory;
+import io.restassured.RestAssured;
+import io.restassured.parsing.Parser;
+import io.restassured.response.Response;
+import utilities.FakerUtils;
+import utilities.JsonUtil;
+
+public class TC12_DeleteAccountTest {
+
+    @Test
+    public void testDeleteAccount() {
+
+        RestAssured.registerParser("text/html", Parser.JSON);
+
+        UserPayload payload = JsonUtil.getFirstUser();
+        payload.setEmail(FakerUtils.getUniqueEmail());
+
+        Response createResponse = UserEndpoints.createUser(payload);
+        System.out.println("Create: " + createResponse.asString());
+
+        createResponse.then()
+            .spec(SpecFactory.responseSpec(201))
+            .body(matchesJsonSchemaInClasspath("schema/message.json"))
+            .body("message", equalTo("User created!"));
+
+        Response response = UserEndpoints.deleteUser(payload.getEmail(), payload.getPassword());
+
+        System.out.println(response.asString());
+
+        response.then()
+            .spec(SpecFactory.responseSpec(200))
+            .body(matchesJsonSchemaInClasspath("schema/message.json"))
+            .body("message", equalTo("Account deleted!"));
+    }
+}
+===== src/test/java/testCases/api/TC13_GetUserDetailTest.java =====
+package testCases.api;
+
+import static io.restassured.module.jsv.JsonSchemaValidator.matchesJsonSchemaInClasspath;
+import static org.hamcrest.Matchers.equalTo;
+
+import org.testng.annotations.Test;
+
+import api.endpoints.UserEndpoints;
+import api.payload.UserPayload;
+import api.specification.SpecFactory;
+import io.restassured.RestAssured;
+import io.restassured.parsing.Parser;
+import io.restassured.response.Response;
+import utilities.FakerUtils;
+import utilities.JsonUtil;
+
+public class TC13_GetUserDetailTest {
+
+    @Test
+    public void testGetUserDetail() {
+
+        RestAssured.registerParser("text/html", Parser.JSON);
+
+        UserPayload payload = JsonUtil.getFirstUser();
+        payload.setEmail(FakerUtils.getUniqueEmail());
+
+        Response createResponse = UserEndpoints.createUser(payload);
+        System.out.println("Create: " + createResponse.asString());
+
+        createResponse.then()
+            .spec(SpecFactory.responseSpec(201))
+            .body(matchesJsonSchemaInClasspath("schema/message.json"));
+
+        Response response = UserEndpoints.getUserDetail(payload.getEmail());
+
+        System.out.println(response.asString());
+
+        response.then()
+            .spec(SpecFactory.responseSpec(200))
+            .body(matchesJsonSchemaInClasspath("schema/userDetail.json"))
+            .body("user.email", equalTo(payload.getEmail()))
+            .body("user.name", equalTo(payload.getName()));
+    }
+}
+===== src/test/java/testCases/api/TC14_UpdateAccountTest.java =====
+package testCases.api;
+
+import static io.restassured.module.jsv.JsonSchemaValidator.matchesJsonSchemaInClasspath;
+import static org.hamcrest.Matchers.equalTo;
+
+import org.testng.annotations.Test;
+
+import api.endpoints.UserEndpoints;
+import api.payload.UserPayload;
+import api.specification.SpecFactory;
+import io.restassured.RestAssured;
+import io.restassured.parsing.Parser;
+import io.restassured.response.Response;
+import utilities.FakerUtils;
+import utilities.JsonUtil;
+
+public class TC14_UpdateAccountTest {
+
+    @Test
+    public void testUpdateAccount() {
+
+        RestAssured.registerParser("text/html", Parser.JSON);
+
+        UserPayload payload = JsonUtil.getFirstUser();
+        payload.setEmail(FakerUtils.getUniqueEmail());
+
+        Response createResponse = UserEndpoints.createUser(payload);
+        System.out.println("Create: " + createResponse.asString());
+
+        createResponse.then()
+            .spec(SpecFactory.responseSpec(201))
+            .body(matchesJsonSchemaInClasspath("schema/message.json"))
+            .body("message", equalTo("User created!"));
+
+        UserPayload updateData = JsonUtil.getUpdateData();
+        payload.setName(updateData.getName());
+        payload.setCity(updateData.getCity());
+        payload.setMobile_number(updateData.getMobile_number());
+
+        Response response = UserEndpoints.updateUser(payload);
+        System.out.println(response.asString());
+
+        response.then()
+            .spec(SpecFactory.responseSpec(200))
+            .body(matchesJsonSchemaInClasspath("schema/message.json"))
+            .body("message", equalTo("User updated!"));
+    }
+}
+===== src/test/java/testCases/e2e/TC01_E2E_UserJourney.java =====
+package testCases.e2e;
+
+import org.testng.Assert;
+import org.testng.annotations.Test;
+
+import api.endpoints.UserEndpoints;
+import api.payload.UserPayload;
+import io.restassured.response.Response;
+import pageObjects.LoginPage;
+import pageObjects.ProductsPage;
+import utilities.ReadConfig;
+import testCases.api.BaseTest;
+import utilities.JsonUtil;
+
+public class TC01_E2E_UserJourney extends BaseTest {
+
+
+    @Test(groups = {"smoke", "regression"}, enabled = true)
+    public void testE2EFlow() {
+    	
+
+        logger.info("TC01 E2E User Journey started");
+        // Step 1 - Get test data from JSON, create unique email for every run
+    	UserPayload user = JsonUtil.getFirstUser();
+        user.setEmail("testuser" + System.currentTimeMillis() + "@gmail.com");
+
+        logger.info("Created unique email: " + user.getEmail());
+        // Step 2 - API: Create user
+        Response createRes = UserEndpoints.createUser(user);
+        Assert.assertTrue(createRes.asString().contains("User created"),
+                "User creation failed: " + createRes.asString());
+        
+        
+        logger.info("API: Verifying login");
+        // Step 3 - API: Verify login
+        Response loginRes = UserEndpoints.verifyLogin(user.getEmail(), user.getPassword());
+        Assert.assertTrue(loginRes.asString().contains("User exists"),
+                "API Login verification failed: " + loginRes.asString());
+
+        logger.info("API: Login verified");
+        // Step 4 - UI: Login with same user
+        LoginPage loginPage = new LoginPage(getDriver());
+        getDriver().get(ReadConfig.getProperty("loginUrl"));
+        loginPage.login(user.getEmail(), user.getPassword());
+        Assert.assertTrue(loginPage.isLoggedIn(), "UI Login Failed");
+
+        logger.info("UI: Login successful");
+        // Step 5 - UI: Search product
+        ProductsPage productsPage = new ProductsPage(getDriver());
+        getDriver().get(ReadConfig.getProperty("productsUrl"));
+        Assert.assertTrue(productsPage.isAllProductsDisplayed(), "All Products page did not open");
+        productsPage.searchProduct(JsonUtil.getSearchProduct());
+        Assert.assertTrue(productsPage.isSearchedProductsDisplayed(), "Searched Products not displayed");
+
+        logger.info("UI: Searched product displayed");
+        // Step 6 - API: Cleanup - Delete user
+        Response deleteRes = UserEndpoints.deleteUser(user.getEmail(), user.getPassword());
+        Assert.assertTrue(deleteRes.asString().contains("Account deleted"),
+                "User deletion failed: " + deleteRes.asString());
+    }
+}
+===== src/test/java/testCases/e2e/TC02_InvalidLogin.java =====
+package testCases.e2e;
+
+import org.testng.Assert;
+import org.testng.annotations.Test;
+
+import api.endpoints.UserEndpoints;
+import api.payload.UserPayload;
+import io.restassured.response.Response;
+import pageObjects.LoginPage;
+import testCases.api.BaseTest;
+import utilities.JsonUtil;
+import utilities.ReadConfig;
+
+public class TC02_InvalidLogin extends BaseTest {
+
+    @Test(groups = {"smoke", "regression"}, enabled = true)
+    public void testInvalidLogin() {
+
+        // Step 1 - Get invalid user data from JSON
+        UserPayload user = JsonUtil.getInvalidLoginUser();
+
+        // Step 2 - API: Verify invalid login should not return User exists
+        Response loginRes = UserEndpoints.verifyLogin(user.getEmail(), user.getPassword());
+        Assert.assertFalse(loginRes.asString().contains("User exists"),
+                "User exists returned for invalid user: " + loginRes.asString());
+
+        // Step 3 - UI: Verify invalid login should not allow user to login
+        LoginPage loginPage = new LoginPage(getDriver());
+        getDriver().get(ReadConfig.getProperty("loginUrl"));
+        loginPage.login(user.getEmail(), user.getPassword());
+        Assert.assertFalse(loginPage.isLoggedIn(), "User logged in with invalid credentials!");
+    }
+}
+===== src/test/java/testCases/e2e/TC03_SearchProduct.java =====
+package testCases.e2e;
+
+import org.testng.Assert;
+import org.testng.annotations.Test;
+
+import api.endpoints.ProductEndpoints;
+import api.endpoints.Routes;
+import io.restassured.response.Response;
+import testCases.api.BaseTest;
+import pageObjects.ProductsPage;
+import utilities.JsonUtil;
+
+public class TC03_SearchProduct extends BaseTest {
+
+    @Test(groups = {"sanity", "regression", "partialRegression"}, enabled = true)
+    public void testSearchProduct() {
+
+        // Step 1 - Get search product from JSON
+        String product = JsonUtil.getSearchProduct();
+
+     // Step 2 - API: Verify search product API returns results
+        Response searchRes = ProductEndpoints.searchProduct(product);
+        Assert.assertEquals(searchRes.getStatusCode(), 200, "Search Product API failed");
+        
+     // Step 3 - UI: Search product in UI and verify results
+        getDriver().get(Routes.ui_products_url);
+        ProductsPage productsPage = new ProductsPage(getDriver());
+        productsPage.searchProduct(product);
+        Assert.assertTrue(productsPage.isSearchedProductsDisplayed());
+    }
+}
+===== src/test/java/testCases/e2e/TC04_AddToCart.java =====
+package testCases.e2e;
+
+import org.testng.Assert;
+import org.testng.annotations.Test;
+import api.endpoints.Routes;
+import pageObjects.CartPage;
+import pageObjects.ProductsPage;
+import testCases.api.BaseTest;
+import utilities.JsonUtil;
+
+public class TC04_AddToCart extends BaseTest {
+
+    @Test(groups = {"sanity", "regression", "partialRegression"}, enabled = true)
+    public void testAddToCart() {
+        String product = JsonUtil.getSearchProduct();
+
+        // Step 1 - Go to Products page
+        getDriver().get(Routes.ui_products_url);
+        ProductsPage productsPage = new ProductsPage(getDriver());
+
+        // Step 2 - Search + Add to Cart
+        productsPage.searchProduct(product);
+        productsPage.addFirstProductToCart();
+        productsPage.clickViewCart();
+
+        // Step 3 - Verify in Cart
+        CartPage cartPage = new CartPage(getDriver());
+        Assert.assertTrue(cartPage.getCartCount() > 0, "Cart is empty!");
+    }
+}
+===== src/test/java/testCases/e2e/TC05_PlaceOrder.java =====
+package testCases.e2e;
+
+import org.testng.Assert;
+import org.testng.annotations.Test;
+import api.endpoints.Routes;
+import api.endpoints.UserEndpoints;
+import api.payload.UserPayload;
+import io.restassured.response.Response;
+import pageObjects.CartPage;
+import pageObjects.CheckoutPage;
+import pageObjects.LoginPage;
+import pageObjects.ProductsPage;
+import testCases.api.BaseTest;
+import utilities.JsonUtil;
+import utilities.ReadConfig;
+
+public class TC05_PlaceOrder extends BaseTest {
+
+    @Test(groups = {"regression"}, enabled = true)
+    public void testPlaceOrder() {
+        // Step 0 - Create a fresh unique user via API (same pattern as TC01)
+        UserPayload user = JsonUtil.getFirstUser();
+        user.setEmail("testuser" + System.currentTimeMillis() + "@gmail.com");
+
+        Response createRes = UserEndpoints.createUser(user);
+        Assert.assertTrue(createRes.asString().contains("User created"),
+                "User creation failed: " + createRes.asString());
+
+        // Step 1 - Login with same user
+        LoginPage loginPage = new LoginPage(getDriver());
+        getDriver().get(ReadConfig.getProperty("loginUrl"));
+        loginPage.login(user.getEmail(), user.getPassword());
+        Assert.assertTrue(loginPage.isLoggedIn(), "UI Login Failed");
+
+        // Step 2 - Add to Cart
+        getDriver().get(Routes.ui_products_url);
+        ProductsPage productsPage = new ProductsPage(getDriver());
+        productsPage.searchProduct(JsonUtil.getSearchProduct());
+        productsPage.addFirstProductToCart();
+        productsPage.clickViewCart();
+
+        // Step 3 - Checkout + Payment
+        CartPage cartPage = new CartPage(getDriver());
+        cartPage.clickProceedToCheckout();
+
+        CheckoutPage checkoutPage = new CheckoutPage(getDriver());
+        checkoutPage.clickPlaceOrder();
+        checkoutPage.enterPaymentDetails();
+
+        // Step 4 - Verify
+        Assert.assertTrue(checkoutPage.isOrderConfirmed(), "Order not confirmed!");
+
+        // Step 5 - Cleanup - Delete user
+        Response deleteRes = UserEndpoints.deleteUser(user.getEmail(), user.getPassword());
+        Assert.assertTrue(deleteRes.asString().contains("Account deleted"),
+                "User deletion failed: " + deleteRes.asString());
+    }
+}
+===== src/test/java/testCases/petstore/endpoints/Routes.java =====
+package testCases.petstore.endpoints;
+
+import utilities.ReadConfig;
+
+public class Routes {
+
+    public static String base_url = ReadConfig.getProperty("petstore_base_url");
+
+}
+===== src/test/java/testCases/petstore/endpoints/petEndPoints.java =====
+package testCases.petstore.endpoints;
+
+import static io.restassured.RestAssured.given;
+
+import java.io.File;
+
+import api.specification.SpecFactory;
+import io.restassured.response.Response;
+
+public class petEndPoints {
+
+    public static Response uploadPetImage(long petId, File imageFile) {
+        Response response = given()
+                .spec(SpecFactory.petstoreBaseSpec())
+                .pathParam("petId", petId)
+                .multiPart("file", imageFile)
+                .when()
+                .post("/pet/{petId}/uploadImage");
+        return response;
+    }
+}
+===== src/test/java/testCases/petstore/endpoints/userEndPoints.java =====
+package testCases.petstore.endpoints;
+
+import static io.restassured.RestAssured.given;
+
+import api.specification.SpecFactory;
+import io.restassured.response.Response;
+import testCases.petstore.payload.user;
+
+public class userEndPoints {
+
+    public static Response createUser(user payload) {
+        Response response = given()
+                .spec(SpecFactory.jsonSpec())
+                .body(payload)
+                .when()
+                .post("/user");
+        return response;
+    }
+
+    public static Response GetUser(String userName) {
+        Response response = given()
+                .spec(SpecFactory.petstoreBaseSpec())
+                .pathParam("username", userName)
+                .when()
+                .get("/user/{username}");
+        
+        return response;
+    }
+
+    public static Response UpdateUser(String userName, user payload) {
+        Response response = given()
+                .spec(SpecFactory.jsonSpec())
+                .pathParam("username", userName)
+                .body(payload)
+                .when()
+                .put("/user/{username}");
+        return response;
+    }
+
+    public static Response DeleteUser(String userName) {
+        Response response = given()
+                .spec(SpecFactory.petstoreBaseSpec())
+                .pathParam("username", userName)
+                .when()
+                .delete("/user/{username}");
+        return response;
+    }
+    public static Response loginUser(String userName, String password) {
+        Response response = given()
+                .spec(SpecFactory.petstoreBaseSpec())
+                .queryParam("username", userName)
+                .queryParam("password", password)
+                .when()
+                .get("/user/login");
+        return response;
+    }
+}
+===== src/test/java/testCases/petstore/payload/user.java =====
+package testCases.petstore.payload;
+
+public class user {
+
+	int id;
+	String username;
+	String firstName;
+	String lastName;
+	String email;
+	String password;
+	String phone;
+	int userStatus=0;
+
+
+	public int getId() {
+		return id;
+	}
+	public void setId(int id) {
+		this.id = id;
+	}
+	public String getUsername() {
+		return username;
+	}
+	public void setUsername(String username) {
+		this.username = username;
+	}
+	public String getFirstName() {
+		return firstName;
+	}
+	public void setFirstName(String firstName) {
+		this.firstName = firstName;
+	}
+	public String getLastName() {
+		return lastName;
+	}
+	public void setLastName(String lastName) {
+		this.lastName = lastName;
+	}
+	public String getEmail() {
+		return email;
+	}
+	public void setEmail(String email) {
+		this.email = email;
+	}
+	public String getPassword() {
+		return password;
+	}
+	public void setPassword(String password) {
+		this.password = password;
+	}
+	public String getPhone() {
+		return phone;
+	}
+	public void setPhone(String phone) {
+		this.phone = phone;
+	}
+	public int getUserStatus() {
+		return userStatus;
+	}
+	public void setUserStatus(int userStatus) {
+		this.userStatus = userStatus;
+	}
+
+}
+
+===== src/test/java/testCases/petstore/testcases/AuthHeaderTest.java =====
+package testCases.petstore.testcases;
+
+import static io.restassured.RestAssured.given;
+import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.notNullValue;
+
+import java.util.HashMap;
+import java.util.Map;
+
+import org.testng.annotations.Test;
+
+import io.restassured.response.Response;
+
+public class AuthHeaderTest {
+
+    @Test
+    public void testTokenInHeader() {
+        Map<String, String> loginBody = new HashMap<>();
+        loginBody.put("username", "emilys");
+        loginBody.put("password", "emilyspass");
+
+        Response loginResponse = given()
+                .baseUri("https://dummyjson.com")
+                .contentType("application/json")
+                .body(loginBody)
+                .when()
+                .post("/auth/login");
+
+        loginResponse.then()
+            .statusCode(200)
+            .log().all();
+
+        String token = loginResponse.jsonPath().getString("accessToken");
+        System.out.println("Token mila: " + token);
+
+        Response meResponse = given()
+                .baseUri("https://dummyjson.com")
+                .header("Authorization", "Bearer " + token)
+                .when()
+                .get("/auth/me");
+
+        meResponse.then()
+            .statusCode(200)
+            .body("username", equalTo("emilys"))
+            .body("email", notNullValue())
+            .log().all();
+    }
+}
+===== src/test/java/testCases/petstore/testcases/CookieTest.java =====
+package testCases.petstore.testcases;
+
+import static io.restassured.RestAssured.given;
+import static org.hamcrest.Matchers.equalTo;
+
+import org.testng.Assert;
+import org.testng.annotations.Test;
+
+import io.restassured.response.Response;
+
+public class CookieTest {
+
+    @Test
+    public void testSendAndReceiveCookie() {
+        Response setResponse = given()
+                .baseUri("https://httpbin.org")
+                .redirects().follow(false)
+                .queryParam("session", "abc123")
+                .when()
+                .get("/cookies/set");
+
+        setResponse.then().log().all();
+
+        String cookieValue = setResponse.getCookie("session");
+        System.out.println("Cookie mili: " + cookieValue);
+        Assert.assertEquals(cookieValue, "abc123");
+
+        Response sendResponse = given()
+                .baseUri("https://httpbin.org")
+                .cookie("session", cookieValue)
+                .when()
+                .get("/cookies");
+
+        sendResponse.then()
+            .statusCode(200)
+            .body("cookies.session", equalTo("abc123"))
+            .log().all();
+    }
+}
+===== src/test/java/testCases/petstore/testcases/PayloadWaysTest.java =====
+package testCases.petstore.testcases;
+
+import static io.restassured.RestAssured.given;
+
+import java.io.File;
+
+import org.testng.annotations.Test;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+
+import api.specification.SpecFactory;
+import io.restassured.response.Response;
+
+public class PayloadWaysTest {
+
+    @Test(priority = 1)
+    public void testPayloadFromJsonObject() {
+        ObjectNode body = new ObjectMapper().createObjectNode();
+        body.put("id", 777002);
+        body.put("username", "jsonobject.user99");
+        body.put("firstName", "Json");
+        body.put("lastName", "Object");
+        body.put("email", "jsonobject99@example.com");
+        body.put("password", "test123");
+        body.put("phone", "8888888888");
+        body.put("userStatus", 0);
+
+        Response response = given()
+                .spec(SpecFactory.jsonSpec())
+                .body(body.toString())
+                .when()
+                .post("/user");
+
+        response.then()
+            .spec(SpecFactory.petstoreResponseSpec())
+            .log().all();
+    }
+
+    @Test(priority = 2)
+    public void testPayloadFromFile() {
+        File payloadFile = new File(System.getProperty("user.dir") + "/src/test/resources/payload.json");
+
+        Response response = given()
+                .spec(SpecFactory.jsonSpec())
+                .body(payloadFile)
+                .when()
+                .post("/user");
+
+        response.then()
+            .spec(SpecFactory.petstoreResponseSpec())
+            .log().all();
+    }
+}
+===== src/test/java/testCases/petstore/testcases/PetUploadTest.java =====
+package testCases.petstore.testcases;
+
+import java.io.File;
+
+import org.testng.annotations.Test;
+
+import api.specification.SpecFactory;
+import io.restassured.response.Response;
+import testCases.petstore.endpoints.petEndPoints;
+
+public class PetUploadTest {
+
+    @Test
+    public void testUploadPetImage() {
+        File imageFile = new File(System.getProperty("user.dir") + "/src/test/resources/pet.jpg");
+
+        Response response = petEndPoints.uploadPetImage(10, imageFile);
+
+        response.then()
+            .spec(SpecFactory.petstoreResponseSpec())
+            .log().all();
+    }
+}
+===== src/test/java/testCases/petstore/testcases/UserTest.java =====
+package testCases.petstore.testcases;
+
+import static io.restassured.module.jsv.JsonSchemaValidator.matchesJsonSchemaInClasspath;
+import static org.hamcrest.Matchers.lessThan;
+
+import org.testng.Assert;
+import org.testng.annotations.BeforeClass;
+import org.testng.annotations.Test;
+
+import com.github.javafaker.Faker;
+
+import api.auth.TokenManager;
+import api.specification.SpecFactory;
+import io.restassured.response.Response;
+import testCases.petstore.endpoints.userEndPoints;
+import testCases.petstore.payload.user;
+
+public class UserTest {
+
+    Faker faker;
+    user userPayload;
+
+    @BeforeClass
+    public void generateTestData() {
+        faker = new Faker();
+        userPayload = new user();
+
+        userPayload.setId(faker.number().numberBetween(1000, 999999));
+        userPayload.setUsername(faker.name().username());
+        userPayload.setFirstName(faker.name().firstName());
+        userPayload.setLastName(faker.name().lastName());
+        userPayload.setEmail(faker.internet().safeEmailAddress());
+        userPayload.setPassword(faker.internet().password(5, 10));
+        userPayload.setPhone(faker.phoneNumber().cellPhone());
+    }
+
+    @Test(priority = 1)
+    public void testCreateUser() {
+        Response response = userEndPoints.createUser(userPayload);
+
+        response.then()
+            .spec(SpecFactory.petstoreResponseSpec())
+            .log().all();
+    }
+
+    @Test(priority = 2)
+    public void testLoginUser() {
+        Response response = userEndPoints.loginUser(
+                userPayload.getUsername(), userPayload.getPassword());
+
+        response.then()
+            .spec(SpecFactory.petstoreResponseSpec())
+            .log().all();
+
+        String message = response.jsonPath().getString("message");
+        String token = message.split(":")[1].trim();
+
+        TokenManager.setToken(token);
+        System.out.println("Token received: " + token);
+
+        Assert.assertFalse(token.isEmpty(), "Token is empty");
+    }
+
+    @Test(priority = 3)
+    public void testGetUserData() {
+        Response response = userEndPoints.GetUser(this.userPayload.getUsername());
+
+        response.then()
+            .spec(SpecFactory.petstoreResponseSpec())
+            .time(lessThan(5000L))
+            .body(matchesJsonSchemaInClasspath("schema/user-schema.json"))
+            .log().all();
+
+        user responseUser = response.as(user.class);
+
+        Assert.assertEquals(responseUser.getUsername(), userPayload.getUsername(), "Username match nahi hua");
+        Assert.assertEquals(responseUser.getEmail(), userPayload.getEmail(), "Email match nahi hua");
+        Assert.assertEquals(responseUser.getFirstName(), userPayload.getFirstName(), "FirstName match nahi hua");
+    }
+
+    @Test(priority = 4)
+    public void testUpdateUser() {
+        userPayload.setFirstName(faker.name().firstName());
+        Response response = userEndPoints.UpdateUser(this.userPayload.getUsername(), userPayload);
+
+        response.then()
+            .spec(SpecFactory.petstoreResponseSpec())
+            .log().all();
+
+        Response responsePostUpdate = userEndPoints.GetUser(this.userPayload.getUsername());
+
+        responsePostUpdate.then()
+            .spec(SpecFactory.petstoreResponseSpec())
+            .log().all();
+
+        user updatedUser = responsePostUpdate.as(user.class);
+        Assert.assertEquals(updatedUser.getFirstName(), userPayload.getFirstName(), "Update ke baad FirstName match nahi hua");
+    }
+
+    @Test(priority = 5)
+    public void testDeleteUser() {
+        Response response = userEndPoints.DeleteUser(this.userPayload.getUsername());
+
+        response.then()
+            .spec(SpecFactory.petstoreResponseSpec())
+            .log().all();
+
+        Response responseAfterDelete = userEndPoints.GetUser(this.userPayload.getUsername());
+
+        responseAfterDelete.then()
+            .statusCode(404)
+            .log().all();
+    }
+}
+===== src/test/java/testCases/petstore/testcases/UserTestDD.java =====
+package testCases.petstore.testcases;
+
+import org.testng.Assert;
+import org.testng.annotations.Test;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+
+import api.specification.SpecFactory;
+import io.restassured.response.Response;
+import testCases.petstore.endpoints.userEndPoints;
+import testCases.petstore.payload.user;
+import testCases.petstore.utilities.DataProviders;
+
+public class UserTestDD {
+
+    @Test(priority = 1, dataProvider = "AllData", dataProviderClass = DataProviders.class)
+    public void testCreateUser(String userId, String UserName, String fname, String lname, String email, String pwd, String phone) throws JsonProcessingException {
+
+        user userPayload = new user();
+
+        userPayload.setId(Integer.parseInt(userId));
+        userPayload.setUsername(UserName);
+        userPayload.setFirstName(fname);
+        userPayload.setLastName(lname);
+        userPayload.setEmail(email);
+        userPayload.setPassword(pwd);
+        userPayload.setPhone(phone);
+
+        // Serialization - Java POJO to JSON (handled internally by RestAssured)
+        Response response = userEndPoints.createUser(userPayload);
+
+        response.then()
+            .spec(SpecFactory.petstoreResponseSpec())
+            .log().all();
+    }
+
+    @Test(priority = 3, dataProvider = "UserNamesData", dataProviderClass = DataProviders.class)
+    public void testDeleteUser(String username) {
+
+        Response response = userEndPoints.DeleteUser(username);
+
+        System.out.println("Delete User Data.");
+
+        response.then()
+            .spec(SpecFactory.petstoreResponseSpec())
+            .log().all();
+    }
+
+    @Test(priority = 2, dataProvider = "AllData", dataProviderClass = DataProviders.class)
+    public void testGetUserData(String userId, String UserName, String fname, String lname, String email, String pwd, String phone) {
+
+        Response response = userEndPoints.GetUser(UserName);
+
+        response.then()
+            .spec(SpecFactory.petstoreResponseSpec())
+            .log().all();
+
+        // Deserialization - JSON to Java POJO
+        user userObj = response.as(user.class);
+        Assert.assertEquals(userObj.getUsername(), UserName);
+        Assert.assertEquals(userObj.getFirstName(), fname);
+        Assert.assertEquals(userObj.getLastName(), lname);
+        Assert.assertEquals(userObj.getEmail(), email);
+        Assert.assertEquals(userObj.getPhone(), phone);
+    }
+}
+===== src/test/java/testCases/petstore/utilities/DataProviders.java =====
+package testCases.petstore.utilities;
+
+import org.testng.annotations.DataProvider;
+
+import utilities.ReadExcelFile;
+
+public class DataProviders {
+
+	@DataProvider(name="AllData")
+	public String [][] AllDataProvider()
+	{
+		String fName = System.getProperty("user.dir")+"//src//test//resources//TestData.xlsx";
+		
+		int ttlRowCnt = ReadExcelFile.getRowCount(fName, "Sheet1");
+		int ttlColCnt= ReadExcelFile.getColCount(fName, "Sheet1");
+		
+		String userData[][] = new String[ttlRowCnt-1][ttlColCnt];
+		
+		for(int rowNo = 1; rowNo<ttlRowCnt; rowNo++)
+		{
+			for(int colNo=0; colNo<ttlColCnt; colNo++)
+			{
+				userData[rowNo-1][colNo] = ReadExcelFile.getCellValue(fName, "Sheet1", rowNo, colNo);
+			}
+			
+		}
+		return userData;
+	}
+	
+	
+	@DataProvider(name="UserNamesData")
+	public String [] UserNamesDataProvider()
+	{
+		String fName = System.getProperty("user.dir")+"//src//test//resources//TestData.xlsx";		
+		int ttlRowCnt = ReadExcelFile.getRowCount(fName, "Sheet1");
+	//	int ttlColCnt= ReadExcelFile.getColCount(fName, "Sheet1");
+		
+		String userNamesData[] = new String[ttlRowCnt-1];
+		
+		for(int rowNo = 1; rowNo<ttlRowCnt; rowNo++)
+		{
+			userNamesData[rowNo-1] = ReadExcelFile.getCellValue(fName, "Sheet1", rowNo, 1);
+			
+		}
+		return userNamesData;
+	}
+	
+}
+
+===== src/test/java/utilities/AnnotationTransformer.java =====
+package utilities;
+
+import java.lang.reflect.Constructor;
+import java.lang.reflect.Method;
+
+import org.testng.IAnnotationTransformer;
+import org.testng.annotations.ITestAnnotation;
+
+public class AnnotationTransformer implements IAnnotationTransformer {
+
+    @Override
+    @SuppressWarnings("rawtypes")
+    public void transform(ITestAnnotation annotation, Class testClass,
+                          Constructor testConstructor, Method testMethod) {
+        annotation.setRetryAnalyzer(RetryAnalyzer.class);
+    }
+}
+===== src/test/java/utilities/ExtentReportManager.java =====
+package utilities;
+
+import com.aventstack.extentreports.ExtentReports;
+import com.aventstack.extentreports.reporter.ExtentSparkReporter;
+
+public class ExtentReportManager {
+    public static ExtentReports createReport() {
+        ExtentSparkReporter spark = new ExtentSparkReporter("./reports/ExtentReport.html");
+        spark.config().setReportName("Automation Exercise Report");
+        spark.config().setDocumentTitle("Test Report");
+        
+        ExtentReports extent = new ExtentReports();
+        extent.attachReporter(spark);
+        extent.setSystemInfo("Browser", "Chrome");
+        extent.setSystemInfo("Tester", "SDET");
+        return extent;
+    }
+}
+===== src/test/java/utilities/FakerUtils.java =====
+package utilities;
+
+import net.datafaker.Faker;
+
+public class FakerUtils {
+
+    private static final Faker faker = new Faker();
+
+    public static String getUniqueEmail() {
+        return faker.internet().emailAddress().replace("@", System.currentTimeMillis() + "@");
+    }
+}
+===== src/test/java/utilities/JsonUtil.java =====
+package utilities;
+
+import java.io.File;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+import api.payload.UserPayload;
+
+public class JsonUtil {
+
+    private static final String TEST_DATA_PATH = "src/test/resources/testdata.json";
+    private static JsonNode rootNode;
+
+    static {
+        try {
+            ObjectMapper mapper = new ObjectMapper();
+            rootNode = mapper.readTree(new File(TEST_DATA_PATH));
+        } catch (IOException e) {
+            throw new RuntimeException("testdata.json load nahi hua: " + e.getMessage());
+        }
+    }
+
+    public static List<UserPayload> getAllUsers() {
+        List<UserPayload> users = new ArrayList<>();
+        JsonNode usersNode = rootNode.get("users");
+        ObjectMapper mapper = new ObjectMapper();
+        try {
+            for (JsonNode node : usersNode) {
+                users.add(mapper.treeToValue(node, UserPayload.class));
+            }
+        } catch (Exception e) {
+            throw new RuntimeException("Users parse nahi hue: " + e.getMessage());
+        }
+        return users;
+    }
+
+    // Ye naya method hai - iski wajah se error aa raha tha
+    public static UserPayload getFirstUser() {
+        return getAllUsers().get(0);
+    }
+
+    public static String getSearchProduct() {
+        return rootNode.get("searchProduct").asText();
+    }
+    
+    public static UserPayload getInvalidLoginUser() {
+        JsonNode node = rootNode.get("invalidLogin");
+        ObjectMapper mapper = new ObjectMapper();
+        try {
+            return mapper.treeToValue(node, UserPayload.class);
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to parse invalid login data: " + e.getMessage());
+        }
+    }
+    public static UserPayload getValidLoginUser() {
+        JsonNode node = rootNode.get("validLogin");
+        ObjectMapper mapper = new ObjectMapper();
+        try {
+            return mapper.treeToValue(node, UserPayload.class);
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to parse valid login data: " + e.getMessage());
+        }
+    }
+    public static UserPayload getUpdateData() {
+        JsonNode node = rootNode.get("updateData");
+        ObjectMapper mapper = new ObjectMapper();
+        try {
+            return mapper.treeToValue(node, UserPayload.class);
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to parse update data: " + e.getMessage());
+        }
+    }
+    
+}
+===== src/test/java/utilities/ReadConfig.java =====
+package utilities;
+
+import java.io.FileInputStream;
+import java.io.IOException;
+import java.util.Properties;
+
+public class ReadConfig {
+
+    private static Properties pro;
+
+    static {
+        String env = System.getProperty("env", "qa");
+        String path = "src/test/resources/config-" + env + ".properties";
+        try {
+            FileInputStream fis = new FileInputStream(path);
+            pro = new Properties();
+            pro.load(fis);
+            System.out.println("Environment: " + env + " | Config file: " + path);
+        } catch (IOException e) {
+            throw new RuntimeException("Config load nahi hua, env=" + env + ", file=" + path + " : " + e.getMessage());
+        }
+    }
+
+    public static String getProperty(String key) {
+        return pro.getProperty(key);
+    }
+
+    public String getBrowser() {
+        return pro.getProperty("browser");
+    }
+
+    public String getUiUrl() {
+        return pro.getProperty("ui_url");
+    }
+
+    public String getBaseUrl() {
+        return pro.getProperty("base_url");
+    }
+
+    public String getApiUrl() {
+        return pro.getProperty("api_base_url");
+    }
+
+    public String getApiBaseUrl() {
+        return pro.getProperty("api_base_url");
+    }
+}
+===== src/test/java/utilities/ReadExcelFile.java =====
+package utilities;
+
+import java.io.FileInputStream;
+
+import org.apache.poi.ss.usermodel.DataFormatter;
+import org.apache.poi.xssf.usermodel.XSSFSheet;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+
+public class ReadExcelFile {
+
+    public static String getCellValue(String fileName, String sheetName, int rowNo, int cellNo) {
+        try (FileInputStream inputStream = new FileInputStream(fileName);
+             XSSFWorkbook workBook = new XSSFWorkbook(inputStream)) {
+
+            XSSFSheet excelSheet = workBook.getSheet(sheetName);
+            if (excelSheet.getRow(rowNo) == null || excelSheet.getRow(rowNo).getCell(cellNo) == null) {
+                return "";
+            }
+            // DataFormatter number ko bhi text bana ke deta hai, getStringCellValue waha fail ho jata tha
+            return new DataFormatter().formatCellValue(excelSheet.getRow(rowNo).getCell(cellNo));
+
+        } catch (Exception e) {
+            System.out.println("Excel padhne me gadbad: " + e.getMessage());
+            return "";
+        }
+    }
+
+    public static int getRowCount(String fileName, String sheetName) {
+        try (FileInputStream inputStream = new FileInputStream(fileName);
+             XSSFWorkbook workBook = new XSSFWorkbook(inputStream)) {
+
+            return workBook.getSheet(sheetName).getLastRowNum() + 1;
+
+        } catch (Exception e) {
+            System.out.println("Excel padhne me gadbad: " + e.getMessage());
+            return 0;
+        }
+    }
+
+    public static int getColCount(String fileName, String sheetName) {
+        try (FileInputStream inputStream = new FileInputStream(fileName);
+             XSSFWorkbook workBook = new XSSFWorkbook(inputStream)) {
+
+            return workBook.getSheet(sheetName).getRow(0).getLastCellNum();
+
+        } catch (Exception e) {
+            System.out.println("Excel padhne me gadbad: " + e.getMessage());
+            return 0;
+        }
+    }
+}
+===== src/test/java/utilities/RetryAnalyzer.java =====
+package utilities;
+
+import org.testng.IRetryAnalyzer;
+import org.testng.ITestResult;
+
+public class RetryAnalyzer implements IRetryAnalyzer {
+
+    int count = 0;
+    int maxRetry = 1;
+
+    public boolean retry(ITestResult result) {
+        if (count < maxRetry) {
+            count++;
+            return true;
+        }
+        return false;
+    }
+}
+===== src/test/java/utilities/TestListener.java =====
+package utilities;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+
+import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.Paths;
+
+import org.openqa.selenium.OutputType;
+import org.openqa.selenium.TakesScreenshot;
+import org.openqa.selenium.WebDriver;
+import org.testng.ITestContext;
+import org.testng.ITestListener;
+import org.testng.ITestResult;
+
+import com.aventstack.extentreports.ExtentReports;
+import com.aventstack.extentreports.ExtentTest;
+import com.aventstack.extentreports.Status;
+
+import testCases.api.BaseTest;
+
+public class TestListener implements ITestListener {
+
+    ExtentReports extent;
+    ThreadLocal<ExtentTest> test = new ThreadLocal<>();
+    private static final Logger logger = LogManager.getLogger(TestListener.class);
+
+    public void onStart(ITestContext context) {
+        extent = ExtentReportManager.createReport();
+    }
+
+    public void onTestStart(ITestResult result) {
+        synchronized (extent) {
+            test.set(extent.createTest(result.getMethod().getMethodName()));
+        }
+        logger.info("Test Started: " + result.getMethod().getMethodName());
+    }
+
+    public void onTestSuccess(ITestResult result) {
+        test.get().log(Status.PASS, "Test Passed");
+        logger.info("Test Passed: " + result.getMethod().getMethodName());
+        test.remove();
+    }
+
+    public void onTestFailure(ITestResult result) {
+        test.get().log(Status.FAIL, "Test Failed");
+        test.get().log(Status.FAIL, result.getThrowable());
+        logger.error("Test Failed: " + result.getMethod().getMethodName());
+
+        // Screenshot sirf UI test ke liye, API test me driver hota hi nahi
+        if (result.getInstance() instanceof BaseTest) {
+            try {
+                WebDriver driver = ((BaseTest) result.getInstance()).getDriver();
+                if (driver != null) {
+                    File src = ((TakesScreenshot) driver).getScreenshotAs(OutputType.FILE);
+                    String path = "./screenshots/" + result.getMethod().getMethodName() + ".png";
+                    Files.createDirectories(Paths.get("./screenshots"));
+                    Files.copy(src.toPath(), Paths.get(path), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                    test.get().addScreenCaptureFromPath("../screenshots/" + result.getMethod().getMethodName() + ".png");
+                }
+            } catch (Exception e) {
+                logger.warn("Screenshot nahi le paye: " + e.getMessage());
+            }
+        }
+        test.remove();
+    }
+
+    public void onTestSkipped(ITestResult result) {
+        if (test.get() != null) {
+            test.get().log(Status.SKIP, "Test Skipped");
+        }
+        logger.warn("Test Skipped: " + result.getMethod().getMethodName());
+        test.remove();
+    }
+
+    public void onFinish(ITestContext context) {
+        extent.flush();
+    }
+}
+===== src/test/resources/config-prod.properties =====
+# Application URLs
+base_url=https://automationexercise.com
+api_base_url=https://automationexercise.com/api
+ui_url=https://automationexercise.com
+loginUrl=https://automationexercise.com/login
+productsUrl=https://automationexercise.com/products
+petstore_base_url=https://petstore.swagger.io/v2
+
+# Browser Configuration
+browser=chrome
+headless=false
+implicit_wait=10
+explicit_wait=20
+
+# Test Data
+default_password=Test@123
+
+# Report Configuration
+report_title=AutomationExercise E2E Report [PROD]
+report_name=AutomationExercise E2E Framework
+===== src/test/resources/config-qa.properties =====
+# Application URLs
+base_url=https://automationexercise.com
+api_base_url=https://automationexercise.com/api
+ui_url=https://automationexercise.com
+loginUrl=https://automationexercise.com/login
+productsUrl=https://automationexercise.com/products
+petstore_base_url=https://petstore.swagger.io/v2
+
+# Browser Configuration
+browser=chrome
+headless=false
+implicit_wait=10
+explicit_wait=20
+
+# Test Data
+default_password=Test@123
+
+# Report Configuration
+report_title=AutomationExercise E2E Report
+report_name=AutomationExercise E2E Framework
+===== src/test/resources/log4j2.xml =====
+<?xml version="1.0" encoding="UTF-8"?>
+<Configuration status="WARN">
+    <Appenders>
+        <Console name="Console" target="SYSTEM_OUT">
+            <PatternLayout pattern="%d{HH:mm:ss} %-5level %c{1} - %msg%n"/>
+        </Console>
+        <File name="File" fileName="logs/automation.log" append="false">
+            <PatternLayout pattern="%d{yyyy-MM-dd HH:mm:ss} %-5level %c{1} - %msg%n"/>
+        </File>
+    </Appenders>
+    <Loggers>
+        <Logger name="org.testng" level="warn" additivity="false">
+            <AppenderRef ref="Console"/>
+            <AppenderRef ref="File"/>
+        </Logger>
+        <Logger name="io.github.bonigarcia" level="warn" additivity="false">
+            <AppenderRef ref="Console"/>
+            <AppenderRef ref="File"/>
+        </Logger>
+        <Root level="info">
+            <AppenderRef ref="Console"/>
+            <AppenderRef ref="File"/>
+        </Root>
+    </Loggers>
+</Configuration>
+===== src/test/resources/payload.json =====
+{
+  "id": 777001,
+  "username": "payloadtest.user99",
+  "firstName": "Payload",
+  "lastName": "Test",
+  "email": "payload99@example.com",
+  "password": "test123",
+  "phone": "9999999999",
+  "userStatus": 0
+}
+===== src/test/resources/schema/brands.json =====
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "type": "object",
+  "required": ["responseCode", "brands"],
+  "properties": {
+    "responseCode": { "type": "integer" },
+    "brands": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "brand"],
+        "properties": {
+          "id": { "type": "integer" },
+          "brand": { "type": "string" }
+        }
+      }
+    }
+  }
+}
+===== src/test/resources/schema/message.json =====
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "type": "object",
+  "required": ["responseCode", "message"],
+  "properties": {
+    "responseCode": { "type": "integer" },
+    "message": { "type": "string" }
+  }
+}
+===== src/test/resources/schema/products.json =====
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "type": "object",
+  "required": ["responseCode", "products"],
+  "properties": {
+    "responseCode": { "type": "integer" },
+    "products": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "price", "brand"],
+        "properties": {
+          "id": { "type": "integer" },
+          "name": { "type": "string" },
+          "price": { "type": "string" },
+          "brand": { "type": "string" }
+        }
+      }
+    }
+  }
+}
+===== src/test/resources/schema/user-schema.json =====
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "type": "object",
+  "properties": {
+    "id": { "type": "integer" },
+    "username": { "type": "string" },
+    "firstName": { "type": "string" },
+    "lastName": { "type": "string" },
+    "email": { "type": "string" },
+    "password": { "type": "string" },
+    "phone": { "type": "string" },
+    "userStatus": { "type": "integer" }
+  },
+  "required": ["id", "username", "firstName", "lastName", "email", "password", "phone", "userStatus"]
+}
+===== src/test/resources/schema/userDetail.json =====
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "type": "object",
+  "properties": {
+    "responseCode": { "type": "integer" },
+    "user": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "integer" },
+        "name": { "type": "string" },
+        "email": { "type": "string" },
+        "title": { "type": "string" },
+        "birth_day": { "type": "string" },
+        "birth_month": { "type": "string" },
+        "birth_year": { "type": "string" },
+        "first_name": { "type": "string" },
+        "last_name": { "type": "string" },
+        "company": { "type": "string" },
+        "address1": { "type": "string" },
+        "address2": { "type": "string" },
+        "country": { "type": "string" },
+        "state": { "type": "string" },
+        "city": { "type": "string" },
+        "zipcode": { "type": "string" }
+      },
+      "required": ["id", "name", "email"]
+    }
+  },
+  "required": ["responseCode", "user"]
+}
+===== src/test/resources/testdata.json =====
+{
+  "users": [
+    {
+      "name": "Test User1",
+      "email": "testuser99999@gmail.com",
+      "password": "Test@123",
+      "title": "Mr",
+      "birth_date": "10",
+      "birth_month": "5",
+      "birth_year": "1995",
+      "firstname": "Test",
+      "lastname": "User1",
+      "company": "Test Company",
+      "address1": "Test Street 123",
+      "address2": "Test Area",
+      "country": "India",
+      "zipcode": "560001",
+      "state": "Karnataka",
+      "city": "Bengaluru",
+      "mobile_number": "9876543210"
+    },
+    {
+      "name": "Test User2",
+      "email": "testuser2@test.com",
+      "password": "Test@123",
+      "title": "Mrs",
+      "birth_date": "15",
+      "birth_month": "8",
+      "birth_year": "1998",
+      "firstname": "Test",
+      "lastname": "User2",
+      "company": "Test Company",
+      "address1": "Test Street 456",
+      "address2": "Test Area",
+      "country": "India",
+      "zipcode": "560002",
+      "state": "Karnataka",
+      "city": "Bengaluru",
+      "mobile_number": "9876543211"
+    }
+  ],
+  "searchProduct": "Dress",
+  "invalidLogin": {
+    "email": "wrong@test.com",
+    "password": "Wrong@123"
+  },
+  "validLogin": {
+    "email": "pawan@123",
+    "password": "pawan@123"
+  },
+    "updateData": {
+      "name": "Updated Name",
+      "city": "Mumbai",
+      "mobile_number": "9999999999"
+    }
+  }
+}
+===== testng-api.xml =====
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+<suite name="API Suite" parallel="classes" thread-count="10">
+    <listeners>
+        <listener class-name="utilities.TestListener"/>
+       <!-- <listener class-name="utilities.AnnotationTransformer"/> --> 
+    </listeners>
+
+    <test name="API Tests">
+        <classes>
+            <class name="testCases.api.TC01_API_GetAllProducts"/>
+            <class name="testCases.api.TC02_API_GetAllBrands"/>
+            <class name="testCases.api.TC03_API_SearchProduct"/>
+            <class name="testCases.api.TC06_VerifyLoginTest"/>
+            <class name="testCases.api.TC09_VerifyLoginInvalidDetailsTest"/>
+            <class name="testCases.api.TC10_CreateAccountTest"/>
+            <class name="testCases.api.TC11_CreateAccountExistingEmailTest"/>
+            <class name="testCases.api.TC12_DeleteAccountTest"/>
+            <class name="testCases.api.TC13_GetUserDetailTest"/>
+            <class name="testCases.api.TC14_UpdateAccountTest"/>
+        </classes>
+    </test>
+</suite>
+===== testng-petstore.xml =====
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+<suite name="Petstore API Suite">
+
+
+	<listeners>
+		<listener class-name="utilities.TestListener" />
+	</listeners>
+
+	<test name="Petstore User Tests">
+		<classes>
+			<class name="testCases.petstore.testcases.UserTest" />
+			<class name="testCases.petstore.testcases.UserTestDD" />
+			<class name="testCases.petstore.testcases.AuthHeaderTest" />
+			<class name="testCases.petstore.testcases.CookieTest" />
+			<class name="testCases.petstore.testcases.PayloadWaysTest" />
+			<class name="testCases.petstore.testcases.PetUploadTest" />
+		</classes>
+	</test>
+</suite>
+===== testng.xml =====
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+<suite name="regression Suite" parallel="classes" thread-count="2">
+
+  <listeners>
+    <listener class-name="utilities.TestListener"/>
+    <listener class-name="utilities.AnnotationTransformer"/>
+  </listeners>
+
+  <test name="regression Test" preserve-order="true">
+    <groups>
+      <run>
+        <include name="regression"/>
+      </run>
+    </groups>
+
+    <classes>
+      <class name="testCases.e2e.TC01_E2E_UserJourney"/>
+      <class name="testCases.e2e.TC02_InvalidLogin"/>
+      <class name="testCases.e2e.TC03_SearchProduct"/>
+      <class name="testCases.e2e.TC04_AddToCart"/>
+      <class name="testCases.e2e.TC05_PlaceOrder"/>
+    </classes>
+  </test>
+</suite>

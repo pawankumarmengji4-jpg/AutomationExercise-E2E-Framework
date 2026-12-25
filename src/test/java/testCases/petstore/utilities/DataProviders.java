@@ -9,7 +9,7 @@ public class DataProviders {
 	@DataProvider(name="AllData")
 	public String [][] AllDataProvider()
 	{
-		String fName = System.getProperty("PetstoreUser.dir")+"//src//test//resources//TestData.xlsx";
+		String fName = System.getProperty("user.dir")+"//src//test//resources//TestData.xlsx";
 		
 		int ttlRowCnt = ReadExcelFile.getRowCount(fName, "Sheet1");
 		int ttlColCnt= ReadExcelFile.getColCount(fName, "Sheet1");
@@ -31,7 +31,7 @@ public class DataProviders {
 	@DataProvider(name="UserNamesData")
 	public String [] UserNamesDataProvider()
 	{
-		String fName = System.getProperty("PetstoreUser.dir")+"//src//test//resources//TestData.xlsx";		
+		String fName = System.getProperty("user.dir")+"//src//test//resources//TestData.xlsx";		
 		int ttlRowCnt = ReadExcelFile.getRowCount(fName, "Sheet1");
 	//	int ttlColCnt= ReadExcelFile.getColCount(fName, "Sheet1");
 		

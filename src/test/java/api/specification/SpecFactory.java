@@ -37,10 +37,16 @@ public class SpecFactory {
     }
 
     public static RequestSpecification jsonSpec() {
-        return new RequestSpecBuilder()
-                .addRequestSpecification(petstoreBaseSpec())
-                .setContentType(ContentType.JSON)
-                .build();
+        RequestSpecBuilder builder = new RequestSpecBuilder()
+                .setBaseUri(testCases.petstore.endpoints.Routes.base_url)
+                .setAccept(ContentType.JSON)
+                .setContentType(ContentType.JSON);
+
+        if (api.auth.TokenManager.hasToken()) {
+            builder.addHeader("Authorization", "Bearer " + api.auth.TokenManager.getToken());
+        }
+
+        return builder.build();
     }
 
     public static ResponseSpecification responseSpec(int expectedResponseCode) {

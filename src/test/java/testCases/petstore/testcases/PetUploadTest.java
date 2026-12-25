@@ -12,7 +12,7 @@ public class PetUploadTest {
 
     @Test
     public void testUploadPetImage() {
-        File imageFile = new File(System.getProperty("PetstoreUser.dir") + "/src/test/resources/pet.jpg");
+        File imageFile = new File(System.getProperty("user.dir") + "/src/test/resources/pet.jpg");
 
         Response response = PetEndpoints.uploadPetImage(10, imageFile);
 

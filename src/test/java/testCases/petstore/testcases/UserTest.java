@@ -68,7 +68,7 @@ public class UserTest {
         response.then()
             .spec(SpecFactory.petstoreResponseSpec())
             .time(lessThan(5000L))
-            .body(matchesJsonSchemaInClasspath("schema/PetstoreUser-schema.json"))
+            .body(matchesJsonSchemaInClasspath("schema/user-schema.json"))
             .log().all();
 
         PetstoreUser responseUser = response.as(PetstoreUser.class);

@@ -9,11 +9,13 @@ import testCases.petstore.payload.PetstoreUser;
 public class UserEndpoints {
 
     public static Response createUser(PetstoreUser payload) {
+        
         Response response = given()
                 .spec(SpecFactory.jsonSpec())
+                .log().all()
                 .body(payload)
                 .when()
-                .post("/PetstoreUser");
+                .post("/user");
         return response;
     }
 
@@ -22,7 +24,7 @@ public class UserEndpoints {
                 .spec(SpecFactory.petstoreBaseSpec())
                 .pathParam("username", userName)
                 .when()
-                .get("/PetstoreUser/{username}");
+                .get("/user/{username}");
         
         return response;
     }
@@ -33,7 +35,7 @@ public class UserEndpoints {
                 .pathParam("username", userName)
                 .body(payload)
                 .when()
-                .put("/PetstoreUser/{username}");
+                .put("/user/{username}");
         return response;
     }
 
@@ -42,7 +44,7 @@ public class UserEndpoints {
                 .spec(SpecFactory.petstoreBaseSpec())
                 .pathParam("username", userName)
                 .when()
-                .delete("/PetstoreUser/{username}");
+                .delete("/user/{username}");
         return response;
     }
     public static Response loginUser(String userName, String password) {
@@ -51,7 +53,7 @@ public class UserEndpoints {
                 .queryParam("username", userName)
                 .queryParam("password", password)
                 .when()
-                .get("/PetstoreUser/login");
+                .get("/user/login");
         return response;
     }
 }
