@@ -88,8 +88,11 @@ Note: this API accepts form data, not a JSON body, and it does not issue an auth
 Clone the repository, then run from the project root:
 
 ```bash
-# Full suite
+# Full suite (UI + E2E)
 mvn clean test
+
+# Only UI and E2E tests
+mvn test -DsuiteXmlFile=testng.xml
 
 # Only AutomationExercise API tests
 mvn test -DsuiteXmlFile=testng-api.xml
