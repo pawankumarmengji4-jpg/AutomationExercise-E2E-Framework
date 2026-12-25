@@ -5,6 +5,7 @@ import java.time.Duration;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.openqa.selenium.PageLoadStrategy;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.chrome.ChromeDriver;
 import org.openqa.selenium.chrome.ChromeOptions;
@@ -73,6 +74,7 @@ public class BaseTest {
 
     private ChromeOptions chromeOptions() {
         ChromeOptions options = new ChromeOptions();
+        options.setPageLoadStrategy(PageLoadStrategy.EAGER);
         if (isHeadless()) {
             options.addArguments("--headless=new", "--window-size=1920,1080");
         }
@@ -81,6 +83,7 @@ public class BaseTest {
 
     private FirefoxOptions firefoxOptions() {
         FirefoxOptions options = new FirefoxOptions();
+        options.setPageLoadStrategy(PageLoadStrategy.EAGER);
         if (isHeadless()) {
             options.addArguments("-headless", "--width=1920", "--height=1080");
         }
@@ -89,6 +92,7 @@ public class BaseTest {
 
     private EdgeOptions edgeOptions() {
         EdgeOptions options = new EdgeOptions();
+        options.setPageLoadStrategy(PageLoadStrategy.EAGER);
         if (isHeadless()) {
             options.addArguments("--headless=new", "--window-size=1920,1080");
         }
