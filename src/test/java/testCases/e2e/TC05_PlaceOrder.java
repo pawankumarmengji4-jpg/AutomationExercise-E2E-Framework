@@ -10,7 +10,7 @@ import pageObjects.CartPage;
 import pageObjects.CheckoutPage;
 import pageObjects.LoginPage;
 import pageObjects.ProductsPage;
-import testCases.api.BaseTest;
+import base.BaseTest;
 import utilities.JsonUtil;
 import utilities.ReadConfig;
 

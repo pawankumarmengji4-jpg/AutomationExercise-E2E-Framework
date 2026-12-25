@@ -7,36 +7,36 @@ import org.testng.Assert;
 import org.testng.annotations.BeforeClass;
 import org.testng.annotations.Test;
 
-import com.github.javafaker.Faker;
+import net.datafaker.Faker;
 
 import api.auth.TokenManager;
 import api.specification.SpecFactory;
 import io.restassured.response.Response;
-import testCases.petstore.endpoints.userEndPoints;
-import testCases.petstore.payload.user;
+import testCases.petstore.endpoints.UserEndpoints;
+import testCases.petstore.payload.PetstoreUser;
 
 public class UserTest {
 
     Faker faker;
-    user userPayload;
+    PetstoreUser userPayload;
 
     @BeforeClass
     public void generateTestData() {
         faker = new Faker();
-        userPayload = new user();
+        userPayload = new PetstoreUser();
 
         userPayload.setId(faker.number().numberBetween(1000, 999999));
-        userPayload.setUsername(faker.name().username());
+        userPayload.setUsername(faker.credentials().username());
         userPayload.setFirstName(faker.name().firstName());
         userPayload.setLastName(faker.name().lastName());
         userPayload.setEmail(faker.internet().safeEmailAddress());
-        userPayload.setPassword(faker.internet().password(5, 10));
+        userPayload.setPassword(faker.credentials().password());
         userPayload.setPhone(faker.phoneNumber().cellPhone());
     }
 
     @Test(priority = 1)
     public void testCreateUser() {
-        Response response = userEndPoints.createUser(userPayload);
+        Response response = UserEndpoints.createUser(userPayload);
 
         response.then()
             .spec(SpecFactory.petstoreResponseSpec())
@@ -45,7 +45,7 @@ public class UserTest {
 
     @Test(priority = 2)
     public void testLoginUser() {
-        Response response = userEndPoints.loginUser(
+        Response response = UserEndpoints.loginUser(
                 userPayload.getUsername(), userPayload.getPassword());
 
         response.then()
@@ -63,49 +63,49 @@ public class UserTest {
 
     @Test(priority = 3)
     public void testGetUserData() {
-        Response response = userEndPoints.GetUser(this.userPayload.getUsername());
+        Response response = UserEndpoints.GetUser(this.userPayload.getUsername());
 
         response.then()
             .spec(SpecFactory.petstoreResponseSpec())
             .time(lessThan(5000L))
-            .body(matchesJsonSchemaInClasspath("schema/user-schema.json"))
+            .body(matchesJsonSchemaInClasspath("schema/PetstoreUser-schema.json"))
             .log().all();
 
-        user responseUser = response.as(user.class);
+        PetstoreUser responseUser = response.as(PetstoreUser.class);
 
-        Assert.assertEquals(responseUser.getUsername(), userPayload.getUsername(), "Username match nahi hua");
-        Assert.assertEquals(responseUser.getEmail(), userPayload.getEmail(), "Email match nahi hua");
-        Assert.assertEquals(responseUser.getFirstName(), userPayload.getFirstName(), "FirstName match nahi hua");
+        Assert.assertEquals(responseUser.getUsername(), userPayload.getUsername(), "Username mismatch");
+        Assert.assertEquals(responseUser.getEmail(), userPayload.getEmail(), "Email mismatch");
+        Assert.assertEquals(responseUser.getFirstName(), userPayload.getFirstName(), "First name mismatch");
     }
 
     @Test(priority = 4)
     public void testUpdateUser() {
         userPayload.setFirstName(faker.name().firstName());
-        Response response = userEndPoints.UpdateUser(this.userPayload.getUsername(), userPayload);
+        Response response = UserEndpoints.UpdateUser(this.userPayload.getUsername(), userPayload);
 
         response.then()
             .spec(SpecFactory.petstoreResponseSpec())
             .log().all();
 
-        Response responsePostUpdate = userEndPoints.GetUser(this.userPayload.getUsername());
+        Response responsePostUpdate = UserEndpoints.GetUser(this.userPayload.getUsername());
 
         responsePostUpdate.then()
             .spec(SpecFactory.petstoreResponseSpec())
             .log().all();
 
-        user updatedUser = responsePostUpdate.as(user.class);
-        Assert.assertEquals(updatedUser.getFirstName(), userPayload.getFirstName(), "Update ke baad FirstName match nahi hua");
+        PetstoreUser updatedUser = responsePostUpdate.as(PetstoreUser.class);
+        Assert.assertEquals(updatedUser.getFirstName(), userPayload.getFirstName(), "Update ke baad First name mismatch");
     }
 
     @Test(priority = 5)
     public void testDeleteUser() {
-        Response response = userEndPoints.DeleteUser(this.userPayload.getUsername());
+        Response response = UserEndpoints.DeleteUser(this.userPayload.getUsername());
 
         response.then()
             .spec(SpecFactory.petstoreResponseSpec())
             .log().all();
 
-        Response responseAfterDelete = userEndPoints.GetUser(this.userPayload.getUsername());
+        Response responseAfterDelete = UserEndpoints.GetUser(this.userPayload.getUsername());
 
         responseAfterDelete.then()
             .statusCode(404)

@@ -30,7 +30,7 @@ public class PayloadWaysTest {
                 .spec(SpecFactory.jsonSpec())
                 .body(body.toString())
                 .when()
-                .post("/user");
+                .post("/PetstoreUser");
 
         response.then()
             .spec(SpecFactory.petstoreResponseSpec())
@@ -39,13 +39,13 @@ public class PayloadWaysTest {
 
     @Test(priority = 2)
     public void testPayloadFromFile() {
-        File payloadFile = new File(System.getProperty("user.dir") + "/src/test/resources/payload.json");
+        File payloadFile = new File(System.getProperty("PetstoreUser.dir") + "/src/test/resources/payload.json");
 
         Response response = given()
                 .spec(SpecFactory.jsonSpec())
                 .body(payloadFile)
                 .when()
-                .post("/user");
+                .post("/PetstoreUser");
 
         response.then()
             .spec(SpecFactory.petstoreResponseSpec())

@@ -17,7 +17,7 @@ public class ReadConfig {
             pro.load(fis);
             System.out.println("Environment: " + env + " | Config file: " + path);
         } catch (IOException e) {
-            throw new RuntimeException("Config load nahi hua, env=" + env + ", file=" + path + " : " + e.getMessage());
+            throw new RuntimeException("Failed to load config, env=" + env + ", file=" + path + " : " + e.getMessage());
         }
     }
 
@@ -43,5 +43,12 @@ public class ReadConfig {
 
     public String getApiBaseUrl() {
         return pro.getProperty("api_base_url");
+    }
+    public boolean isHeadless() {
+        return Boolean.parseBoolean(pro.getProperty("headless", "false"));
+    }
+
+    public int getImplicitWait() {
+        return Integer.parseInt(pro.getProperty("implicit_wait", "10"));
     }
 }

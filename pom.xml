@@ -8,7 +8,6 @@
     <maven.compiler.source>17</maven.compiler.source>
     <maven.compiler.target>17</maven.compiler.target>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-    <cucumber.version>7.18.0</cucumber.version>
     <suiteXmlFile>testng.xml</suiteXmlFile>
     <env>qa</env>
   </properties>
@@ -50,16 +49,6 @@
     </dependency>
 
     <!-- Cucumber for BDD -->
-    <dependency>
-      <groupId>io.cucumber</groupId>
-      <artifactId>cucumber-java</artifactId>
-      <version>${cucumber.version}</version>
-    </dependency>
-    <dependency>
-      <groupId>io.cucumber</groupId>
-      <artifactId>cucumber-testng</artifactId>
-      <version>${cucumber.version}</version>
-    </dependency>
 
     <!-- Extent Reports for HTML Reporting -->
     <dependency>
@@ -90,11 +79,6 @@
     </dependency>
 
     <!-- JavaFaker for Test Data Generation -->
-    <dependency>
-      <groupId>com.github.javafaker</groupId>
-      <artifactId>javafaker</artifactId>
-      <version>1.0.2</version>
-    </dependency>
 
     <!-- Log4j for Logging -->
     <dependency>
@@ -128,11 +112,6 @@
     </dependency>
 
     <!-- MySQL Connector for DB Validation -->
-    <dependency>
-      <groupId>com.mysql</groupId>
-      <artifactId>mysql-connector-j</artifactId>
-      <version>8.3.0</version>
-    </dependency>
 
     <dependency>
       <groupId>net.datafaker</groupId>
@@ -148,11 +127,6 @@
     </dependency>
 
     <!-- ScribeJava for OAuth -->
-    <dependency>
-      <groupId>com.github.scribejava</groupId>
-      <artifactId>scribejava-apis</artifactId>
-      <version>8.3.3</version>
-    </dependency>
   </dependencies>
 
   <build>

@@ -1,6 +1,6 @@
 package testCases.petstore.payload;
 
-public class user {
+public class PetstoreUser {
 
 	int id;
 	String username;

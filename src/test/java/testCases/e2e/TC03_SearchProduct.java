@@ -6,7 +6,7 @@ import org.testng.annotations.Test;
 import api.endpoints.ProductEndpoints;
 import api.endpoints.Routes;
 import io.restassured.response.Response;
-import testCases.api.BaseTest;
+import base.BaseTest;
 import pageObjects.ProductsPage;
 import utilities.JsonUtil;
 

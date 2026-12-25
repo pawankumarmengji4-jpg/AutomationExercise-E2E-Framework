@@ -4,16 +4,16 @@ import static io.restassured.RestAssured.given;
 
 import api.specification.SpecFactory;
 import io.restassured.response.Response;
-import testCases.petstore.payload.user;
+import testCases.petstore.payload.PetstoreUser;
 
-public class userEndPoints {
+public class UserEndpoints {
 
-    public static Response createUser(user payload) {
+    public static Response createUser(PetstoreUser payload) {
         Response response = given()
                 .spec(SpecFactory.jsonSpec())
                 .body(payload)
                 .when()
-                .post("/user");
+                .post("/PetstoreUser");
         return response;
     }
 
@@ -22,18 +22,18 @@ public class userEndPoints {
                 .spec(SpecFactory.petstoreBaseSpec())
                 .pathParam("username", userName)
                 .when()
-                .get("/user/{username}");
+                .get("/PetstoreUser/{username}");
         
         return response;
     }
 
-    public static Response UpdateUser(String userName, user payload) {
+    public static Response UpdateUser(String userName, PetstoreUser payload) {
         Response response = given()
                 .spec(SpecFactory.jsonSpec())
                 .pathParam("username", userName)
                 .body(payload)
                 .when()
-                .put("/user/{username}");
+                .put("/PetstoreUser/{username}");
         return response;
     }
 
@@ -42,7 +42,7 @@ public class userEndPoints {
                 .spec(SpecFactory.petstoreBaseSpec())
                 .pathParam("username", userName)
                 .when()
-                .delete("/user/{username}");
+                .delete("/PetstoreUser/{username}");
         return response;
     }
     public static Response loginUser(String userName, String password) {
@@ -51,7 +51,7 @@ public class userEndPoints {
                 .queryParam("username", userName)
                 .queryParam("password", password)
                 .when()
-                .get("/user/login");
+                .get("/PetstoreUser/login");
         return response;
     }
 }

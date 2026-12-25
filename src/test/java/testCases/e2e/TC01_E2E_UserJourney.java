@@ -9,7 +9,7 @@ import io.restassured.response.Response;
 import pageObjects.LoginPage;
 import pageObjects.ProductsPage;
 import utilities.ReadConfig;
-import testCases.api.BaseTest;
+import base.BaseTest;
 import utilities.JsonUtil;
 
 public class TC01_E2E_UserJourney extends BaseTest {

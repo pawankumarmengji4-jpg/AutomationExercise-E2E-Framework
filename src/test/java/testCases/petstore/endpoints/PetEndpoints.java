@@ -7,7 +7,7 @@ import java.io.File;
 import api.specification.SpecFactory;
 import io.restassured.response.Response;
 
-public class petEndPoints {
+public class PetEndpoints {
 
     public static Response uploadPetImage(long petId, File imageFile) {
         Response response = given()

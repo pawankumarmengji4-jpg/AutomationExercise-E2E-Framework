@@ -7,7 +7,7 @@ import api.endpoints.UserEndpoints;
 import api.payload.UserPayload;
 import io.restassured.response.Response;
 import pageObjects.LoginPage;
-import testCases.api.BaseTest;
+import base.BaseTest;
 import utilities.JsonUtil;
 import utilities.ReadConfig;
 

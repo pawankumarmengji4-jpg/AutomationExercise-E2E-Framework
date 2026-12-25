@@ -1,4 +1,4 @@
-package testCases.api;
+package base;
 
 import java.lang.reflect.Method;
 import java.time.Duration;
@@ -7,8 +7,11 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.chrome.ChromeDriver;
+import org.openqa.selenium.chrome.ChromeOptions;
 import org.openqa.selenium.edge.EdgeDriver;
+import org.openqa.selenium.edge.EdgeOptions;
 import org.openqa.selenium.firefox.FirefoxDriver;
+import org.openqa.selenium.firefox.FirefoxOptions;
 import org.testng.annotations.AfterMethod;
 import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.Listeners;
@@ -34,13 +37,13 @@ public class BaseTest {
 
         if (browser.equalsIgnoreCase("chrome")) {
             WebDriverManager.chromedriver().setup();
-            localDriver = new ChromeDriver();
+            localDriver = new ChromeDriver(chromeOptions());
         } else if (browser.equalsIgnoreCase("firefox")) {
             WebDriverManager.firefoxdriver().setup();
-            localDriver = new FirefoxDriver();
+            localDriver = new FirefoxDriver(firefoxOptions());
         } else if (browser.equalsIgnoreCase("edge")) {
             WebDriverManager.edgedriver().setup();
-            localDriver = new EdgeDriver();
+            localDriver = new EdgeDriver(edgeOptions());
         } else {
             throw new IllegalArgumentException("Unsupported browser: " + browser);
         }
@@ -60,5 +63,28 @@ public class BaseTest {
             driver.remove();
             logger.info("Browser closed");
         }
+    }
+    private ChromeOptions chromeOptions() {
+        ChromeOptions options = new ChromeOptions();
+        if (config.isHeadless()) {
+            options.addArguments("--headless=new", "--window-size=1920,1080");
+        }
+        return options;
+    }
+
+    private FirefoxOptions firefoxOptions() {
+        FirefoxOptions options = new FirefoxOptions();
+        if (config.isHeadless()) {
+            options.addArguments("-headless", "--width=1920", "--height=1080");
+        }
+        return options;
+    }
+
+    private EdgeOptions edgeOptions() {
+        EdgeOptions options = new EdgeOptions();
+        if (config.isHeadless()) {
+            options.addArguments("--headless=new", "--window-size=1920,1080");
+        }
+        return options;
     }
 }

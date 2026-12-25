@@ -17,7 +17,7 @@ import com.aventstack.extentreports.ExtentReports;
 import com.aventstack.extentreports.ExtentTest;
 import com.aventstack.extentreports.Status;
 
-import testCases.api.BaseTest;
+import base.BaseTest;
 
 public class TestListener implements ITestListener {
 
@@ -47,7 +47,7 @@ public class TestListener implements ITestListener {
         test.get().log(Status.FAIL, result.getThrowable());
         logger.error("Test Failed: " + result.getMethod().getMethodName());
 
-        // Screenshot sirf UI test ke liye, API test me driver hota hi nahi
+        // Screenshot only for UI tests, API tests have no driver
         if (result.getInstance() instanceof BaseTest) {
             try {
                 WebDriver driver = ((BaseTest) result.getInstance()).getDriver();
@@ -59,7 +59,7 @@ public class TestListener implements ITestListener {
                     test.get().addScreenCaptureFromPath("../screenshots/" + result.getMethod().getMethodName() + ".png");
                 }
             } catch (Exception e) {
-                logger.warn("Screenshot nahi le paye: " + e.getMessage());
+                logger.warn("Failed to capture screenshot: " + e.getMessage());
             }
         }
         test.remove();

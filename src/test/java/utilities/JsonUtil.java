@@ -20,7 +20,7 @@ public class JsonUtil {
             ObjectMapper mapper = new ObjectMapper();
             rootNode = mapper.readTree(new File(TEST_DATA_PATH));
         } catch (IOException e) {
-            throw new RuntimeException("testdata.json load nahi hua: " + e.getMessage());
+            throw new RuntimeException("Failed to load testdata.json: " + e.getMessage());
         }
     }
 
@@ -33,12 +33,11 @@ public class JsonUtil {
                 users.add(mapper.treeToValue(node, UserPayload.class));
             }
         } catch (Exception e) {
-            throw new RuntimeException("Users parse nahi hue: " + e.getMessage());
+            throw new RuntimeException("Failed to parse users: " + e.getMessage());
         }
         return users;
     }
 
-    // Ye naya method hai - iski wajah se error aa raha tha
     public static UserPayload getFirstUser() {
         return getAllUsers().get(0);
     }

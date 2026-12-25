@@ -5,7 +5,7 @@ import org.testng.annotations.Test;
 import api.endpoints.Routes;
 import pageObjects.CartPage;
 import pageObjects.ProductsPage;
-import testCases.api.BaseTest;
+import base.BaseTest;
 import utilities.JsonUtil;
 
 public class TC04_AddToCart extends BaseTest {
