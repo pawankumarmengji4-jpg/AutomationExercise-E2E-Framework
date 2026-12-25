@@ -52,7 +52,7 @@ public class BaseTest {
         getDriver().manage().window().maximize();
         getDriver().manage().timeouts().implicitlyWait(Duration.ofSeconds(10));
         getDriver().get(config.getUiUrl());
-        logger.info("Browser launched: " + browser);
+        logger.info("Browser launched: " + browser + " | Headless: " + isHeadless());
         logger.info("Opened URL: " + config.getUiUrl());
     }
 
@@ -64,9 +64,16 @@ public class BaseTest {
             logger.info("Browser closed");
         }
     }
+
+    // Command line (-Dheadless=true) wins over config file value
+    private boolean isHeadless() {
+        return Boolean.parseBoolean(
+                System.getProperty("headless", ReadConfig.getProperty("headless")));
+    }
+
     private ChromeOptions chromeOptions() {
         ChromeOptions options = new ChromeOptions();
-        if (config.isHeadless()) {
+        if (isHeadless()) {
             options.addArguments("--headless=new", "--window-size=1920,1080");
         }
         return options;
@@ -74,7 +81,7 @@ public class BaseTest {
 
     private FirefoxOptions firefoxOptions() {
         FirefoxOptions options = new FirefoxOptions();
-        if (config.isHeadless()) {
+        if (isHeadless()) {
             options.addArguments("-headless", "--width=1920", "--height=1080");
         }
         return options;
@@ -82,7 +89,7 @@ public class BaseTest {
 
     private EdgeOptions edgeOptions() {
         EdgeOptions options = new EdgeOptions();
-        if (config.isHeadless()) {
+        if (isHeadless()) {
             options.addArguments("--headless=new", "--window-size=1920,1080");
         }
         return options;
