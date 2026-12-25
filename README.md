@@ -115,3 +115,5 @@ The workflow is defined in `.github/workflows/ci.yml`. It checks out the code, s
 ### Jenkins
 
 A `Jenkinsfile` is included in the project root. The pipeline pulls the code from Git, runs the Maven suite and archives the reports after execution, so results can be reviewed from the Jenkins build page.
+
+> Note: AutomationExercise jobs (UI and API) are non-blocking in CI because the site's bot check intermittently blocks GitHub-hosted runners and returns a verification page instead of the site or JSON. The Petstore API job is blocking and must pass. UI and API tests pass when run locally.
