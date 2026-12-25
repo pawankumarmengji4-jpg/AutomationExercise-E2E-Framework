@@ -29,10 +29,8 @@ jobs:
             screenshots/
 
   api-tests:
-    api-tests:
     # Site bot-check intermittently blocks GitHub runners, returns HTML instead of JSON
     continue-on-error: true
-    runs-on: ubuntu-latest
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
