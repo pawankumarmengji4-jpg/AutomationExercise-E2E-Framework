@@ -1,8 +1,8 @@
 # AutomationExercise E2E Framework
 
-[![CI](https://github.com/pawankumarmengji4-jpg/AutomationExercise-E2E-Framework/actions/workflows/ci.yml/badge.svg)](https://github.com/pawankumarmengji4-jpg/AutomationExercise-E2E-Framework/actions/workflows/ci.yml)
+[[CI](https://github.com/pawankumarmengji4-jpg/AutomationExercise-E2E-Framework/actions/workflows/ci.yml/badge.svg)](https://github.com/pawankumarmengji4-jpg/AutomationExercise-E2E-Framework/actions/workflows/ci.yml)
 
-End-to-end test automation framework covering UI and REST API testing, built with Selenium WebDriver, Rest Assured and TestNG.
+End-to-end test automation framework covering UI and REST API testing, built with Selenium WebDriver, Rest Assured and TestNG. UI tests can run locally, on a Selenium Grid running in Docker, in Jenkins, or in GitHub Actions.
 
 The framework tests two applications:
 
@@ -13,6 +13,8 @@ The framework tests two applications:
 
 - Java
 - Selenium WebDriver
+- Selenium Grid 4 for parallel execution on containerised Chrome nodes
+- Docker and Docker Compose
 - Rest Assured
 - TestNG
 - Maven
@@ -22,6 +24,7 @@ The framework tests two applications:
 - Log4j2 for logging
 - Extent Reports for reporting
 - JSON schema validation for API responses
+- Jenkins and GitHub Actions for CI/CD
 
 ## Framework Features
 
@@ -30,6 +33,7 @@ The framework tests two applications:
 - ThreadLocal WebDriver, so parallel tests do not interfere with each other
 - ThreadLocal ExtentTest, so parallel results are reported correctly
 - Parallel execution, UI suite runs with thread-count 2, API suite with thread-count 3
+- Optional Selenium Grid execution through RemoteWebDriver, tests run on Chrome nodes running in Docker containers instead of a local browser
 - Tests grouped as smoke, sanity, regression and partialRegression
 - Retry analyser applied to tests through an annotation transformer
 - TestNG listener for logging, screenshots and reporting
@@ -51,6 +55,9 @@ The framework tests two applications:
 - `src/test/java/testCases/petstore` - Petstore endpoints, payload, utilities and test cases
 - `src/test/java/utilities` - config reader, Excel reader, JSON utility, Faker utility, retry analyser, listener and report manager
 - `src/test/resources` - config files, test data, Excel data, JSON schemas and files used for upload tests
+- `docker-compose.yml` - Selenium Grid hub and Chrome node definition
+- `Jenkinsfile` - Jenkins pipeline definition
+- `.github/workflows/ci.yml` - GitHub Actions workflow
 
 ## Test Coverage
 
@@ -110,6 +117,30 @@ The suite can also be run from Eclipse by running `testng.xml` as a TestNG Suite
 - Screenshots are generated in the `screenshots` folder
 - Logs are generated in the `logs` folder
 
+## Selenium Grid with Docker
+
+UI tests can run on a Selenium Grid instead of a local browser. The Grid is defined in `docker-compose.yml` and runs Chrome nodes in Docker containers, so no local Chrome installation is needed and tests can run in parallel across nodes.
+
+Start the Grid with 3 Chrome nodes:
+
+```bash
+docker compose up -d --scale chrome=3
+```
+
+Check that it is running:
+
+```bash
+docker compose ps
+```
+
+The Grid console is available at `http://localhost:4444`, where the registered nodes and active sessions can be seen. Tests connect to the Grid through `RemoteWebDriver` pointing at `http://localhost:4444`.
+
+Stop the Grid when done:
+
+```bash
+docker compose down
+```
+
 ## Reporting
 
 An Extent Report is generated after every run in the `reports` folder. The report is generated in offline mode (`setOfflineMode(true)`), so its CSS and JavaScript are bundled inside the HTML file instead of being loaded from a CDN. This means the report renders correctly when opened from Jenkins, where the default Content Security Policy blocks external resources, and it also works without an internet connection.
@@ -119,7 +150,7 @@ Screenshots are attached to the report for failed and skipped tests. Skipped tes
 ## CI/CD
 
 ### GitHub Actions
-The workflow is defined in `.github/workflows/ci.yml`. It checks out the code, sets up Java and runs the Maven test suite on GitHub's runners, so the tests run automatically without a local machine. Build status and logs are available in the Actions tab of this repository.
+The workflow is defined in `.github/workflows/ci.yml`. It checks out the code, sets up Java, starts the Selenium Grid with Docker Compose and waits for it to report ready before running the UI tests, so the tests run automatically without a local machine. Build status, logs and the uploaded report are available in the Actions tab of this repository.
 
 > Note: AutomationExercise jobs (UI and API) are non-blocking in CI because the site's bot check intermittently blocks GitHub-hosted runners and returns a verification page instead of the site or JSON. The Petstore API job is blocking and must pass. UI and API tests pass when run locally.
 
