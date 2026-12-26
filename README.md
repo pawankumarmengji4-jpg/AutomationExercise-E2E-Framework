@@ -33,6 +33,7 @@ The framework tests two applications:
 - Tests grouped as smoke, sanity, regression and partialRegression
 - Retry analyser applied to tests through an annotation transformer
 - TestNG listener for logging, screenshots and reporting
+- Screenshots captured on test failure and on test skip, with the failure reason logged in the report
 - Separate config files for QA and PROD environments
 - Test data kept outside the tests, in JSON and Excel files
 - API response validation against JSON schemas
@@ -106,7 +107,14 @@ mvn test -DsuiteXmlFile=testng-petstore.xml
 The suite can also be run from Eclipse by running `testng.xml` as a TestNG Suite.
 
 - Reports are generated in the `reports` folder
+- Screenshots are generated in the `screenshots` folder
 - Logs are generated in the `logs` folder
+
+## Reporting
+
+An Extent Report is generated after every run in the `reports` folder. The report is generated in offline mode (`setOfflineMode(true)`), so its CSS and JavaScript are bundled inside the HTML file instead of being loaded from a CDN. This means the report renders correctly when opened from Jenkins, where the default Content Security Policy blocks external resources, and it also works without an internet connection.
+
+Screenshots are attached to the report for failed and skipped tests. Skipped tests also log the reason for the skip, which is useful when a test is marked as skipped after a failed attempt is retried.
 
 ## CI/CD
 
@@ -116,4 +124,4 @@ The workflow is defined in `.github/workflows/ci.yml`. It checks out the code, s
 > Note: AutomationExercise jobs (UI and API) are non-blocking in CI because the site's bot check intermittently blocks GitHub-hosted runners and returns a verification page instead of the site or JSON. The Petstore API job is blocking and must pass. UI and API tests pass when run locally.
 
 ### Jenkins
-A Jenkinsfile is included in the project root. The pipeline pulls the code from Git, runs the Maven suite and archives the reports after execution, so results can be reviewed from the Jenkins build page.
+A Jenkinsfile is included in the project root. The pipeline pulls the code from Git, runs the Maven suite and archives the reports after execution, so results can be reviewed from the Jenkins build page. The Extent Report is available under the build's archived artifacts and opens with full styling because it is generated in offline mode, so no change to Jenkins' Content Security Policy is needed.
