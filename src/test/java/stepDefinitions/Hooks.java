@@ -1,0 +1,18 @@
+package stepDefinitions;
+
+import base.BaseTest;
+import io.cucumber.java.After;
+import io.cucumber.java.Before;
+
+public class Hooks extends BaseTest {
+
+    @Before
+    public void beforeScenario() {
+        setup(null);
+    }
+
+    @After
+    public void afterScenario() {
+        tearDown();
+    }
+}

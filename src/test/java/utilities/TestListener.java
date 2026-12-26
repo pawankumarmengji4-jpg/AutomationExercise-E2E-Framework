@@ -1,4 +1,5 @@
 package utilities;
+
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -47,30 +48,39 @@ public class TestListener implements ITestListener {
         test.get().log(Status.FAIL, result.getThrowable());
         logger.error("Test Failed: " + result.getMethod().getMethodName());
 
-        // Screenshot only for UI tests, API tests have no driver
-        if (result.getInstance() instanceof BaseTest) {
-            try {
-                WebDriver driver = ((BaseTest) result.getInstance()).getDriver();
-                if (driver != null) {
-                    File src = ((TakesScreenshot) driver).getScreenshotAs(OutputType.FILE);
-                    String path = "./screenshots/" + result.getMethod().getMethodName() + ".png";
-                    Files.createDirectories(Paths.get("./screenshots"));
-                    Files.copy(src.toPath(), Paths.get(path), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-                    test.get().addScreenCaptureFromPath("../screenshots/" + result.getMethod().getMethodName() + ".png");
-                }
-            } catch (Exception e) {
-                logger.warn("Failed to capture screenshot: " + e.getMessage());
-            }
-        }
+        captureScreenshot(result, "");
         test.remove();
     }
 
     public void onTestSkipped(ITestResult result) {
         if (test.get() != null) {
             test.get().log(Status.SKIP, "Test Skipped");
+            if (result.getThrowable() != null) {
+                test.get().log(Status.SKIP, result.getThrowable());
+            }
+            captureScreenshot(result, "_skipped");
         }
         logger.warn("Test Skipped: " + result.getMethod().getMethodName());
         test.remove();
+    }
+
+    // Screenshot only for UI tests, API tests have no driver
+    private void captureScreenshot(ITestResult result, String suffix) {
+        if (result.getInstance() instanceof BaseTest) {
+            try {
+                WebDriver driver = ((BaseTest) result.getInstance()).getDriver();
+                if (driver != null) {
+                    File src = ((TakesScreenshot) driver).getScreenshotAs(OutputType.FILE);
+                    String fileName = result.getMethod().getMethodName() + suffix + ".png";
+                    String path = "./screenshots/" + fileName;
+                    Files.createDirectories(Paths.get("./screenshots"));
+                    Files.copy(src.toPath(), Paths.get(path), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                    test.get().addScreenCaptureFromPath("../screenshots/" + fileName);
+                }
+            } catch (Exception e) {
+                logger.warn("Failed to capture screenshot: " + e.getMessage());
+            }
+        }
     }
 
     public void onFinish(ITestContext context) {

@@ -11,6 +11,7 @@ public class ExtentReportManager {
 
         ExtentReports extent = new ExtentReports();
         extent.attachReporter(spark);
+        spark.config().setOfflineMode(true);
         extent.setSystemInfo("Browser", ReadConfig.getProperty("browser"));
         extent.setSystemInfo("Headless", System.getProperty("headless",
                 String.valueOf(ReadConfig.getProperty("headless"))));
