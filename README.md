@@ -172,7 +172,8 @@ Cucumber generates its own HTML report at `reports/cucumber-report.html` and a J
 ## CI/CD
 
 ### GitHub Actions
-The workflow is defined in `.github/workflows/ci.yml` and runs on push and pull request to `main`. It has three jobs, UI, AutomationExercise API and Petstore API. The UI job starts the Selenium Grid with Docker Compose, waits for the Grid to report ready, then runs the tests headless. Reports and screenshots are uploaded as build artifacts.
+
+The workflow is defined in `.github/workflows/ci.yml` and runs on push and pull request to `main`. It has four jobs, UI, AutomationExercise API, Petstore API and Cucumber BDD. The UI and Cucumber jobs start the Selenium Grid with Docker Compose, wait for the Grid to report ready, then run the tests headless. Reports and screenshots are uploaded as build artifacts.
 
 > Note: AutomationExercise jobs (UI and API) are non-blocking in CI because the site's bot check intermittently blocks GitHub-hosted runners and returns a verification page instead of the site or JSON. The Petstore API job is blocking and must pass. UI and API tests pass when run locally.
 
