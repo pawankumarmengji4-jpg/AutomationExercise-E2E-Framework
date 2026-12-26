@@ -4,6 +4,7 @@ import static io.restassured.module.jsv.JsonSchemaValidator.matchesJsonSchemaInC
 import static org.hamcrest.Matchers.greaterThan;
 import static org.hamcrest.Matchers.notNullValue;
 
+import org.testng.Assert;
 import org.testng.annotations.Test;
 
 import api.endpoints.ProductEndpoints;
@@ -21,10 +22,15 @@ public class TC01_API_GetAllProducts {
 
         Response response = ProductEndpoints.getAllProducts();
 
+        response.then()
+            .spec(SpecFactory.responseSpec(200));
+
+        Assert.assertTrue(response.asString().trim().startsWith("{"),
+            "Expected JSON but got HTML. Site blocked the request. Status: " + response.statusCode());
+
         System.out.println(response.jsonPath().prettify());
 
         response.then()
-            .spec(SpecFactory.responseSpec(200))
             .body(matchesJsonSchemaInClasspath("schema/products.json"))
             .body("products.size()", greaterThan(0))
             .body("products[0].name", notNullValue());

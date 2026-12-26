@@ -3,6 +3,7 @@ package testCases.api;
 import static io.restassured.module.jsv.JsonSchemaValidator.matchesJsonSchemaInClasspath;
 import static org.hamcrest.Matchers.equalTo;
 
+import org.testng.Assert;
 import org.testng.annotations.Test;
 
 import api.endpoints.UserEndpoints;
@@ -26,7 +27,12 @@ public class TC09_VerifyLoginInvalidDetailsTest {
         System.out.println(response.asString());
 
         response.then()
-            .spec(SpecFactory.responseSpec(404))
+            .spec(SpecFactory.responseSpec(404));
+
+        Assert.assertTrue(response.asString().trim().startsWith("{"),
+            "Expected JSON but got HTML. Site blocked the request. Status: " + response.statusCode());
+
+        response.then()
             .body(matchesJsonSchemaInClasspath("schema/message.json"))
             .body("message", equalTo("User not found!"));
     }

@@ -5,6 +5,7 @@ import static org.hamcrest.Matchers.containsStringIgnoringCase;
 import static org.hamcrest.Matchers.greaterThan;
 import static org.hamcrest.Matchers.containsString;
 
+import org.testng.Assert;
 import org.testng.annotations.Test;
 
 import api.endpoints.ProductEndpoints;
@@ -24,10 +25,15 @@ public class TC03_API_SearchProduct {
         String searchTerm = JsonUtil.getSearchProduct();
         Response response = ProductEndpoints.searchProduct(searchTerm);
 
+        response.then()
+            .spec(SpecFactory.responseSpec(200));
+
+        Assert.assertTrue(response.asString().trim().startsWith("{"),
+            "Expected JSON but got HTML. Site blocked the request. Status: " + response.statusCode());
+
         System.out.println(response.jsonPath().prettify());
 
         response.then()
-            .spec(SpecFactory.responseSpec(200))
             .log().ifValidationFails()
             .header("Content-Type", containsString("text/html"))
             .body(matchesJsonSchemaInClasspath("schema/products.json"))

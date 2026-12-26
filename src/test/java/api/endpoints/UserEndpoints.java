@@ -8,6 +8,17 @@ import io.restassured.response.Response;
 
 public class UserEndpoints {
 
+    private static Response checkJson(Response response) {
+        String body = response.asString().trim();
+        if (!body.startsWith("{")) {
+            String preview = body.length() > 200 ? body.substring(0, 200) : body;
+            throw new AssertionError(
+                "Expected JSON but got HTML. Site blocked the request. Status: "
+                + response.statusCode() + "\nBody starts with: " + preview);
+        }
+        return response;
+    }
+
     // Create Account
     public static Response createUser(UserPayload payload) {
         Response response = given()
@@ -31,7 +42,7 @@ public class UserEndpoints {
                 .formParam("mobile_number", payload.getMobile_number())
                 .when()
                 .post("/createAccount");
-        return response;
+        return checkJson(response);
     }
 
     // Verify Login
@@ -42,7 +53,7 @@ public class UserEndpoints {
                 .formParam("password", password)
                 .when()
                 .post("/verifyLogin");
-        return response;
+        return checkJson(response);
     }
 
     // Verify Login Without Email
@@ -52,7 +63,7 @@ public class UserEndpoints {
                 .formParam("password", password)
                 .when()
                 .post("/verifyLogin");
-        return response;
+        return checkJson(response);
     }
 
     // Delete Verify Login
@@ -61,7 +72,7 @@ public class UserEndpoints {
                 .spec(SpecFactory.baseSpec())
                 .when()
                 .delete("/verifyLogin");
-        return response;
+        return checkJson(response);
     }
     // Get User Detail
     public static Response getUserDetail(String email) {
@@ -70,7 +81,7 @@ public class UserEndpoints {
                 .queryParam("email", email)
                 .when()
                 .get("/getUserDetailByEmail");
-        return response;
+        return checkJson(response);
     }
     
 
@@ -82,7 +93,7 @@ public class UserEndpoints {
                 .formParam("password", password)
                 .when()
                 .delete("/deleteAccount");
-        return response;
+        return checkJson(response);
     }
     // Update Account
     public static Response updateUser(UserPayload payload) {
@@ -107,7 +118,7 @@ public class UserEndpoints {
                 .formParam("mobile_number", payload.getMobile_number())
                 .when()
                 .put("/updateAccount");
-        return response;
+        return checkJson(response);
     }
     
     public static Response loginUser(String userName, String password) {

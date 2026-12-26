@@ -3,6 +3,7 @@ package testCases.api;
 import static io.restassured.module.jsv.JsonSchemaValidator.matchesJsonSchemaInClasspath;
 import static org.hamcrest.Matchers.equalTo;
 
+import org.testng.Assert;
 import org.testng.annotations.Test;
 
 import api.endpoints.UserEndpoints;
@@ -28,7 +29,12 @@ public class TC13_GetUserDetailTest {
         System.out.println("Create: " + createResponse.asString());
 
         createResponse.then()
-            .spec(SpecFactory.responseSpec(201))
+            .spec(SpecFactory.responseSpec(201));
+
+        Assert.assertTrue(createResponse.asString().trim().startsWith("{"),
+            "Expected JSON but got HTML. Site blocked the request. Status: " + createResponse.statusCode());
+
+        createResponse.then()
             .body(matchesJsonSchemaInClasspath("schema/message.json"));
 
         Response response = UserEndpoints.getUserDetail(payload.getEmail());
@@ -36,7 +42,12 @@ public class TC13_GetUserDetailTest {
         System.out.println(response.asString());
 
         response.then()
-            .spec(SpecFactory.responseSpec(200))
+            .spec(SpecFactory.responseSpec(200));
+
+        Assert.assertTrue(response.asString().trim().startsWith("{"),
+            "Expected JSON but got HTML. Site blocked the request. Status: " + response.statusCode());
+
+        response.then()
             .body(matchesJsonSchemaInClasspath("schema/userDetail.json"))
             .body("user.email", equalTo(payload.getEmail()))
             .body("user.name", equalTo(payload.getName()));

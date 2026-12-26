@@ -7,13 +7,24 @@ import io.restassured.response.Response;
 
 public class ProductEndpoints {
 
+    private static Response checkJson(Response response) {
+        String body = response.asString().trim();
+        if (!body.startsWith("{")) {
+            String preview = body.length() > 200 ? body.substring(0, 200) : body;
+            throw new AssertionError(
+                "Expected JSON but got HTML. Site blocked the request. Status: "
+                + response.statusCode() + "\nBody starts with: " + preview);
+        }
+        return response;
+    }
+
     // Get All Products
     public static Response getAllProducts() {
         Response response = given()
                 .spec(SpecFactory.baseSpec())
                 .when()
                 .get("/productsList");
-        return response;
+        return checkJson(response);
     }
 
     // Get All Brands
@@ -22,16 +33,17 @@ public class ProductEndpoints {
                 .spec(SpecFactory.baseSpec())
                 .when()
                 .get("/brandsList");
-        return response;
+        return checkJson(response);
     }
 
     // Search Product
     public static Response searchProduct(String product) {
-        return given()
+        Response response = given()
                 .spec(SpecFactory.formSpec())
                 .formParam("search_product", product)
                 .when()
                 .post("/searchProduct");
+        return checkJson(response);
     }
 
     // Update All Products (PUT - Not Supported)
@@ -40,7 +52,7 @@ public class ProductEndpoints {
                 .spec(SpecFactory.baseSpec())
                 .when()
                 .put("/productsList");
-        return response;
+        return checkJson(response);
     }
 
     // Search Product Without Parameter
@@ -49,7 +61,7 @@ public class ProductEndpoints {
                 .spec(SpecFactory.formSpec())
                 .when()
                 .post("/searchProduct");
-        return response;
+        return checkJson(response);
     }
     
 }
