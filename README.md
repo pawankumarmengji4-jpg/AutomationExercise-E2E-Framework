@@ -1,6 +1,6 @@
 # AutomationExercise E2E Framework
 
-[[CI](https://github.com/pawankumarmengji4-jpg/AutomationExercise-E2E-Framework/actions/workflows/ci.yml/badge.svg)](https://github.com/pawankumarmengji4-jpg/AutomationExercise-E2E-Framework/actions/workflows/ci.yml)
+[![CI](https://github.com/pawankumarmengji4-jpg/AutomationExercise-E2E-Framework/actions/workflows/ci.yml/badge.svg)](https://github.com/pawankumarmengji4-jpg/AutomationExercise-E2E-Framework/actions/workflows/ci.yml)
 
 End-to-end test automation framework covering UI and REST API testing, built with Selenium WebDriver, Rest Assured and TestNG. UI tests can run locally, on a Selenium Grid running in Docker, in Jenkins, or in GitHub Actions.
 
