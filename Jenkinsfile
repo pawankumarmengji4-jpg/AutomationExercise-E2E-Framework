@@ -14,6 +14,25 @@ pipeline {
                 checkout scm
             }
         }
+        stage('Start Grid') {
+            when {
+                expression { params.SUITE == 'testng.xml' }
+            }
+            steps {
+                bat 'docker compose up -d --scale chrome=3'
+                powershell '''
+                    $ready = $false
+                    for ($i = 0; $i -lt 30; $i++) {
+                        try {
+                            $r = Invoke-RestMethod http://localhost:4444/status
+                            if ($r.value.ready) { $ready = $true; break }
+                        } catch {}
+                        Start-Sleep -Seconds 2
+                    }
+                    if (-not $ready) { throw "Grid ready nahi hua" }
+                '''
+            }
+        }
         stage('Test') {
             steps {
                 script {
@@ -32,6 +51,7 @@ pipeline {
         always {
             archiveArtifacts artifacts: 'reports/**', allowEmptyArchive: true
             junit testResults: 'target/surefire-reports/*.xml', allowEmptyResults: true
+            bat script: 'docker compose down', returnStatus: true
         }
     }
 }

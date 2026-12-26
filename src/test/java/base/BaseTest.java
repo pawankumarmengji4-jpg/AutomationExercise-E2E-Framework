@@ -1,6 +1,10 @@
 package base;
 
 import java.lang.reflect.Method;
+import java.net.MalformedURLException;
+import java.net.URI;
+import org.openqa.selenium.Capabilities;
+import org.openqa.selenium.remote.RemoteWebDriver;
 import java.time.Duration;
 
 import org.apache.logging.log4j.LogManager;
@@ -37,8 +41,12 @@ public class BaseTest {
         WebDriver localDriver;
 
         if (browser.equalsIgnoreCase("chrome")) {
-            WebDriverManager.chromedriver().setup();
-            localDriver = new ChromeDriver(chromeOptions());
+            if (isGrid()) {
+                localDriver = createRemoteDriver(chromeOptions());
+            } else {
+                WebDriverManager.chromedriver().setup();
+                localDriver = new ChromeDriver(chromeOptions());
+            }
         } else if (browser.equalsIgnoreCase("firefox")) {
             WebDriverManager.firefoxdriver().setup();
             localDriver = new FirefoxDriver(firefoxOptions());
@@ -70,6 +78,20 @@ public class BaseTest {
     private boolean isHeadless() {
         return Boolean.parseBoolean(
                 System.getProperty("headless", ReadConfig.getProperty("headless")));
+    }
+    
+    // Command line (-Dexecution=grid) wins over config file value
+    private boolean isGrid() {
+        return "grid".equalsIgnoreCase(
+                System.getProperty("execution", ReadConfig.getProperty("execution")));
+    }
+
+    private WebDriver createRemoteDriver(Capabilities options) {
+        try {
+            return new RemoteWebDriver(URI.create(ReadConfig.getProperty("grid_url")).toURL(), options);
+        } catch (MalformedURLException e) {
+            throw new IllegalArgumentException("Invalid grid_url in config", e);
+        }
     }
 
     private ChromeOptions chromeOptions() {
