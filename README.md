@@ -2,11 +2,11 @@
 
 [![CI](https://github.com/pawankumarmengji4-jpg/AutomationExercise-E2E-Framework/actions/workflows/ci.yml/badge.svg)](https://github.com/pawankumarmengji4-jpg/AutomationExercise-E2E-Framework/actions/workflows/ci.yml)
 
-End-to-end test automation framework covering UI and REST API testing, built with Selenium WebDriver, Rest Assured and TestNG. UI tests run in parallel on a Selenium Grid with Chrome nodes running in Docker containers, and the same setup is used locally, in Jenkins and in GitHub Actions.
+End-to-end test automation framework covering UI, REST API and BDD testing, built with Selenium WebDriver, Rest Assured, TestNG and Cucumber. 50 tests in total across four suites. UI tests run in parallel on a Selenium Grid with Chrome nodes running in Docker containers, and the same setup is used locally, in Jenkins and in GitHub Actions.
 
 The framework tests two applications:
 
-- **AutomationExercise** - UI end-to-end flows and its REST API
+- **AutomationExercise** - UI end-to-end flows, its REST API, and BDD scenarios
 - **Swagger Petstore** - REST API testing, including topics the AutomationExercise API does not support, such as token based authentication and cookies
 
 ## Tech Stack
@@ -17,6 +17,7 @@ The framework tests two applications:
 - Docker and Docker Compose
 - Rest Assured 5.4.0
 - TestNG 7.8.0
+- Cucumber 7.18.0 for BDD, Gherkin feature files with a TestNG runner
 - Maven
 - Apache POI for Excel test data
 - Datafaker for generating test data
@@ -41,6 +42,10 @@ The framework tests two applications:
 - Test data kept outside the tests, in JSON and Excel files
 - API response validation against JSON schemas
 - Token handling through a dedicated TokenManager
+- BDD layer with Cucumber: feature files in `src/test/resources/features`, step definitions reuse the same page objects and API endpoints as the TestNG tests, so there is no duplicated locator or request code
+- Scenario Outline with Examples for data-driven BDD, one search scenario runs for three search terms
+- Cucumber hooks start and quit the Grid browser per scenario, with a screenshot attached to the report on failure
+- Negative API tests verify 404 responses for non-existent pets, users and orders, using ids that cannot exist on the shared demo server
 
 ## Project Structure
 
@@ -52,6 +57,9 @@ The framework tests two applications:
 - `src/test/java/api/auth` - token management
 - `src/test/java/api/specification` - reusable request and response specifications
 - `src/test/java/testCases/petstore` - Petstore endpoints, payload, utilities and test cases
+- `src/test/java/stepDefinitions` - Cucumber step definitions and hooks
+- `src/test/java/runners` - Cucumber TestNG runner
+- `src/test/resources/features` - Gherkin feature files
 - `src/test/java/utilities` - config reader, Excel reader, JSON utility, Faker utility, retry analyser, listener and report manager
 - `src/test/resources` - config files, test data, Excel data, JSON schemas and files used for upload tests
 - `docker-compose.yml` - Selenium Grid hub and Chrome node definition
@@ -83,14 +91,21 @@ The framework tests two applications:
 
 Note: this API accepts form data, not a JSON body, and it does not issue an auth token. Those topics are covered separately in the Petstore suite below.
 
-### Petstore API - 6 test classes, 22 tests
+### Petstore API - 8 test classes, 31 tests
 
 - User CRUD flow: create, login, get, update, delete, with a follow-up check that a deleted user returns 404
 - Data-driven tests reading user data from Excel, create, get and delete for each row
 - Auth header test: token extracted from the login response and sent in the Authorization header
 - Cookie test: cookie received from the server and sent back in the next request
 - Payload handling: request body built as a JSON object in code, and request body sent directly from a JSON file
+- Pet CRUD flow: create, get, update, delete, verified by a follow-up GET after update and after delete
 - File upload test: image uploaded as multipart form data
+- Negative tests: non-numeric pet id, deleting a non-existent pet, non-existent user and non-existent order all return 404
+
+### Cucumber BDD - 4 scenarios
+
+- Login with valid credentials reaches the logged-in home page
+- Product search scenario outline, runs for Dress, Top and Jeans, verifies the UI result list and the search API response in the same scenario
 
 ## How to Run
 
@@ -109,13 +124,16 @@ mvn test -DsuiteXmlFile=testng-api.xml
 # Only Petstore API tests
 mvn test -DsuiteXmlFile=testng-petstore.xml
 
+# Only Cucumber BDD scenarios, needs the Grid running
+mvn test -DsuiteXmlFile=testng-cucumber.xml
+
 # Run against a specific environment, headless
 mvn test -DsuiteXmlFile=testng.xml -Denv=qa -Dheadless=true
 ```
 
 The suite can also be run from Eclipse by running `testng.xml` as a TestNG Suite.
 
-- Reports are generated in the `reports` folder
+- Reports are generated in the `reports` folder, including `cucumber-report.html` and `cucumber.json`
 - Screenshots are generated in the `screenshots` folder
 - Logs are generated in the `logs` folder
 
@@ -148,6 +166,8 @@ docker compose down
 An Extent Report is generated after every run in the `reports` folder. The report is generated in offline mode (`setOfflineMode(true)`), so its CSS and JavaScript are bundled inside the HTML file instead of being loaded from a CDN. This means the report renders correctly when opened from Jenkins, where the default Content Security Policy blocks external resources, and it also works without an internet connection.
 
 Screenshots are attached to the report for failed and skipped tests. Skipped tests also log the reason for the skip, which is useful when a test is marked as skipped after a failed attempt is retried.
+
+Cucumber generates its own HTML report at `reports/cucumber-report.html` and a JSON report at `reports/cucumber.json`, which Jenkins can use to publish scenario results.
 
 ## CI/CD
 
