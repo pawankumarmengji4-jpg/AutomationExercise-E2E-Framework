@@ -1,6 +1,6 @@
 # AutomationExercise E2E Framework
 
-![CI](https://github.com/USERNAME/AutomationExercise-E2E-Framework/actions/workflows/ci.yml/badge.svg)
+[![CI](https://github.com/pawankumarmengji4-jpg/AutomationExercise-E2E-Framework/actions/workflows/ci.yml/badge.svg)](https://github.com/pawankumarmengji4-jpg/AutomationExercise-E2E-Framework/actions/workflows/ci.yml)
 
 End-to-end test automation framework covering UI and REST API testing, built with Selenium WebDriver, Rest Assured and TestNG.
 
