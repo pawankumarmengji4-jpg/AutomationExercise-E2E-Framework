@@ -18,6 +18,14 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
+      - name: Start Selenium Grid
+        run: |
+          docker compose up -d --scale chrome=3
+          for i in $(seq 1 30); do
+            curl -s http://localhost:4444/status | grep -q '"ready": true' && break
+            sleep 2
+          done
+          curl -s http://localhost:4444/status
       - name: Run UI tests
         run: mvn -B test -Dheadless=true
       - name: Upload report
