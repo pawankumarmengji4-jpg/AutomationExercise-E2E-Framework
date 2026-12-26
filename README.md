@@ -1,8 +1,8 @@
 # AutomationExercise E2E Framework
 
-[![CI](https://github.com/pawankumarmengji4-jpg/AutomationExercise-E2E-Framework/actions/workflows/ci.yml/badge.svg)](https://github.com/pawankumarmengji4-jpg/AutomationExercise-E2E-Framework/actions/workflows/ci.yml)
+[[CI](https://github.com/pawankumarmengji4-jpg/AutomationExercise-E2E-Framework/actions/workflows/ci.yml/badge.svg)](https://github.com/pawankumarmengji4-jpg/AutomationExercise-E2E-Framework/actions/workflows/ci.yml)
 
-End-to-end test automation framework covering UI and REST API testing, built with Selenium WebDriver, Rest Assured and TestNG. UI tests can run locally, on a Selenium Grid running in Docker, in Jenkins, or in GitHub Actions.
+End-to-end test automation framework covering UI and REST API testing, built with Selenium WebDriver, Rest Assured and TestNG. UI tests run in parallel on a Selenium Grid with Chrome nodes running in Docker containers, and the same setup is used locally, in Jenkins and in GitHub Actions.
 
 The framework tests two applications:
 
@@ -11,18 +11,18 @@ The framework tests two applications:
 
 ## Tech Stack
 
-- Java
-- Selenium WebDriver
-- Selenium Grid 4 for parallel execution on containerised Chrome nodes
+- Java 17, CI runs on Java 21
+- Selenium WebDriver 4.18.1
+- Selenium Grid 4, hub and Chrome nodes in Docker
 - Docker and Docker Compose
-- Rest Assured
-- TestNG
+- Rest Assured 5.4.0
+- TestNG 7.8.0
 - Maven
 - Apache POI for Excel test data
-- Java Faker for generating test data
-- Jackson for building JSON payloads in code
+- Datafaker for generating test data
+- Jackson and Gson for JSON handling
 - Log4j2 for logging
-- Extent Reports for reporting
+- Extent Reports 5.1.1 for reporting
 - JSON schema validation for API responses
 - Jenkins and GitHub Actions for CI/CD
 
@@ -32,13 +32,12 @@ The framework tests two applications:
 - Layered API design, endpoints, payloads and request/response specifications kept separate from tests
 - ThreadLocal WebDriver, so parallel tests do not interfere with each other
 - ThreadLocal ExtentTest, so parallel results are reported correctly
-- Parallel execution, UI suite runs with thread-count 2, API suite with thread-count 3
-- Optional Selenium Grid execution through RemoteWebDriver, tests run on Chrome nodes running in Docker containers instead of a local browser
-- Tests grouped as smoke, sanity, regression and partialRegression
-- Retry analyser applied to tests through an annotation transformer
+- Parallel execution at class level, UI suite and API suite both run with thread-count 3, Petstore suite runs sequentially
+- UI tests run on Selenium Grid through RemoteWebDriver, one Chrome node per parallel thread
+- Retry analyser applied through an annotation transformer in the UI suite
 - TestNG listener for logging, screenshots and reporting
 - Screenshots captured on test failure and on test skip, with the failure reason logged in the report
-- Separate config files for QA and PROD environments
+- Separate config files for QA and PROD environments, selected with `-Denv`
 - Test data kept outside the tests, in JSON and Excel files
 - API response validation against JSON schemas
 - Token handling through a dedicated TokenManager
@@ -84,7 +83,7 @@ The framework tests two applications:
 
 Note: this API accepts form data, not a JSON body, and it does not issue an auth token. Those topics are covered separately in the Petstore suite below.
 
-### Petstore API - 22 tests
+### Petstore API - 6 test classes, 22 tests
 
 - User CRUD flow: create, login, get, update, delete, with a follow-up check that a deleted user returns 404
 - Data-driven tests reading user data from Excel, create, get and delete for each row
@@ -98,7 +97,7 @@ Note: this API accepts form data, not a JSON body, and it does not issue an auth
 Clone the repository, then run from the project root:
 
 ```bash
-# Full suite (UI + E2E)
+# UI and E2E tests, default suite
 mvn clean test
 
 # Only UI and E2E tests
@@ -109,6 +108,9 @@ mvn test -DsuiteXmlFile=testng-api.xml
 
 # Only Petstore API tests
 mvn test -DsuiteXmlFile=testng-petstore.xml
+
+# Run against a specific environment, headless
+mvn test -DsuiteXmlFile=testng.xml -Denv=qa -Dheadless=true
 ```
 
 The suite can also be run from Eclipse by running `testng.xml` as a TestNG Suite.
@@ -119,7 +121,7 @@ The suite can also be run from Eclipse by running `testng.xml` as a TestNG Suite
 
 ## Selenium Grid with Docker
 
-UI tests can run on a Selenium Grid instead of a local browser. The Grid is defined in `docker-compose.yml` and runs Chrome nodes in Docker containers, so no local Chrome installation is needed and tests can run in parallel across nodes.
+UI tests run on a Selenium Grid instead of a local browser. The Grid is defined in `docker-compose.yml` with a hub service and a Chrome node service. Each node allows one session at a time, so the number of nodes matches the UI suite thread-count of 3.
 
 Start the Grid with 3 Chrome nodes:
 
@@ -133,7 +135,7 @@ Check that it is running:
 docker compose ps
 ```
 
-The Grid console is available at `http://localhost:4444`, where the registered nodes and active sessions can be seen. Tests connect to the Grid through `RemoteWebDriver` pointing at `http://localhost:4444`.
+The Grid console is available at `http://localhost:4444`, where the registered nodes and active sessions can be seen. Tests connect to the Grid through `RemoteWebDriver` pointing at `http://localhost:4444`. Node screens can be viewed over VNC on ports 7900 to 7902.
 
 Stop the Grid when done:
 
@@ -150,9 +152,14 @@ Screenshots are attached to the report for failed and skipped tests. Skipped tes
 ## CI/CD
 
 ### GitHub Actions
-The workflow is defined in `.github/workflows/ci.yml`. It checks out the code, sets up Java, starts the Selenium Grid with Docker Compose and waits for it to report ready before running the UI tests, so the tests run automatically without a local machine. Build status, logs and the uploaded report are available in the Actions tab of this repository.
+The workflow is defined in `.github/workflows/ci.yml` and runs on push and pull request to `main`. It has three jobs, UI, AutomationExercise API and Petstore API. The UI job starts the Selenium Grid with Docker Compose, waits for the Grid to report ready, then runs the tests headless. Reports and screenshots are uploaded as build artifacts.
 
 > Note: AutomationExercise jobs (UI and API) are non-blocking in CI because the site's bot check intermittently blocks GitHub-hosted runners and returns a verification page instead of the site or JSON. The Petstore API job is blocking and must pass. UI and API tests pass when run locally.
 
 ### Jenkins
-A Jenkinsfile is included in the project root. The pipeline pulls the code from Git, runs the Maven suite and archives the reports after execution, so results can be reviewed from the Jenkins build page. The Extent Report is available under the build's archived artifacts and opens with full styling because it is generated in offline mode, so no change to Jenkins' Content Security Policy is needed.
+A Jenkinsfile is included in the project root. The pipeline is parameterised, the suite and environment are selected at build time:
+
+- `SUITE` - `testng-petstore.xml`, `testng-api.xml` or `testng.xml`
+- `ENV` - `qa` or `prod`
+
+When the UI suite is selected, the pipeline starts the Selenium Grid with 3 Chrome nodes and waits for it to report ready before running the tests. API suites skip the Grid stage. After execution the Extent Report is archived as a build artifact, TestNG results are published through the JUnit publisher, and the Grid is shut down. The report opens with full styling from the build page because it is generated in offline mode, so no change to Jenkins' Content Security Policy is needed.
