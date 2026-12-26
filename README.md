@@ -1,5 +1,7 @@
 # AutomationExercise E2E Framework
 
+![CI](https://github.com/USERNAME/AutomationExercise-E2E-Framework/actions/workflows/ci.yml/badge.svg)
+
 End-to-end test automation framework covering UI and REST API testing, built with Selenium WebDriver, Rest Assured and TestNG.
 
 The framework tests two applications:
@@ -27,7 +29,7 @@ The framework tests two applications:
 - Layered API design, endpoints, payloads and request/response specifications kept separate from tests
 - ThreadLocal WebDriver, so parallel tests do not interfere with each other
 - ThreadLocal ExtentTest, so parallel results are reported correctly
-- Parallel execution, UI suite runs with thread-count 2, API suite with thread-count 10
+- Parallel execution, UI suite runs with thread-count 2, API suite with thread-count 3
 - Tests grouped as smoke, sanity, regression and partialRegression
 - Retry analyser applied to tests through an annotation transformer
 - TestNG listener for logging, screenshots and reporting
