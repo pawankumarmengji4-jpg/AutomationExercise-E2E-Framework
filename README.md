@@ -1,7 +1,6 @@
 # AutomationExercise E2E Framework
 
 [![CI](https://github.com/pawankumarmengji4-jpg/AutomationExercise-E2E-Framework/actions/workflows/ci.yml/badge.svg)](https://github.com/pawankumarmengji4-jpg/AutomationExercise-E2E-Framework/actions/workflows/ci.yml)
-
 End-to-end test automation framework covering UI, REST API and BDD testing, built with Selenium WebDriver, Rest Assured, TestNG and Cucumber. 50 tests in total across four suites. UI tests run in parallel on a Selenium Grid with Chrome nodes running in Docker containers, and the same setup is used locally, in Jenkins and in GitHub Actions.
 
 The framework tests two applications:
