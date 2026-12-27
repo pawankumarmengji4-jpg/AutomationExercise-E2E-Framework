@@ -32,6 +32,7 @@ The framework tests four applications:
 ## Framework Features
 
 - Page Object Model, page classes in `src/test/java/pageObjects`
+- Explicit waits (WebDriverWait) inside page-object checks, so assertions wait for elements to be visible instead of checking isDisplayed() immediately; no Thread.sleep anywhere, which keeps slow page loads from causing flaky failures
 - Layered API design, endpoints, payloads and request/response specifications kept separate from tests
 - ThreadLocal WebDriver, so parallel tests do not interfere with each other
 - ThreadLocal ExtentTest, so parallel results are reported correctly
@@ -188,3 +189,4 @@ A Jenkinsfile is included in the project root. The pipeline is parameterised, th
 - `ENV` - `qa` or `prod`
 
 When the UI suite is selected, the pipeline starts the Selenium Grid with 3 Chrome nodes and waits for it to report ready before running the tests. API suites skip the Grid stage. After execution the Extent Report is archived as a build artifact, TestNG results are published through the JUnit publisher, and the Grid is shut down. The report opens with full styling from the build page because it is generated in offline mode, so no change to Jenkins' Content Security Policy is needed.
+
