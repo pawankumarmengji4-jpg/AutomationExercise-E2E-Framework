@@ -2,47 +2,66 @@ package testCases.petstore.testcases;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
-import static org.hamcrest.Matchers.notNullValue;
 
-import java.util.HashMap;
-import java.util.Map;
-
+import org.testng.annotations.BeforeClass;
 import org.testng.annotations.Test;
 
-import io.restassured.response.Response;
+import api.auth.TokenManager;
+import io.restassured.http.ContentType;
+import utilities.ReadConfig;
 
 public class AuthHeaderTest {
 
-    @Test
-    public void testTokenInHeader() {
-        Map<String, String> loginBody = new HashMap<>();
-        loginBody.put("username", "emilys");
-        loginBody.put("password", "emilyspass");
+    private String baseUrl;
 
-        Response loginResponse = given()
-                .baseUri("https://dummyjson.com")
-                .contentType("application/json")
-                .body(loginBody)
-                .when()
-                .post("/auth/login");
+    @BeforeClass
+    public void setUp() {
+        baseUrl = ReadConfig.getProperty("auth_base_url");
+        TokenManager.clearToken();
+    }
 
-        loginResponse.then()
-            .statusCode(200)
-            .log().all();
+    @Test(priority = 1)
+    public void validTokenShouldReturnCurrentUser() {
+        String token = TokenManager.getOrFetchToken();
 
-        String token = loginResponse.jsonPath().getString("accessToken");
-        System.out.println("Token mila: " + token);
-
-        Response meResponse = given()
-                .baseUri("https://dummyjson.com")
+        given()
+                .baseUri(baseUrl)
                 .header("Authorization", "Bearer " + token)
-                .when()
-                .get("/auth/me");
+                .contentType(ContentType.JSON)
+            .when()
+                .get("/auth/me")
+            .then()
+                .statusCode(200)
+                .body("username", equalTo(ReadConfig.getProperty("auth_username")));
+    }
 
-        meResponse.then()
-            .statusCode(200)
-            .body("username", equalTo("emilys"))
-            .body("email", notNullValue())
-            .log().all();
+    @Test(priority = 2)
+    public void tokenShouldBeReusedFromCache() {
+        String first = TokenManager.getOrFetchToken();
+        String second = TokenManager.getOrFetchToken();
+        org.testng.Assert.assertEquals(second, first);
+    }
+
+    @Test(priority = 3)
+    public void missingTokenShouldReturn401() {
+        given()
+                .baseUri(baseUrl)
+                .contentType(ContentType.JSON)
+            .when()
+                .get("/auth/me")
+            .then()
+                .statusCode(401);
+    }
+
+    @Test(priority = 4)
+    public void invalidTokenShouldReturn401() {
+        given()
+                .baseUri(baseUrl)
+                .header("Authorization", "Bearer invalid-token-123")
+                .contentType(ContentType.JSON)
+            .when()
+                .get("/auth/me")
+            .then()
+                .statusCode(401);
     }
 }
