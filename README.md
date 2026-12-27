@@ -2,12 +2,14 @@
 
 [![CI](https://github.com/pawankumarmengji4-jpg/AutomationExercise-E2E-Framework/actions/workflows/ci.yml/badge.svg)](https://github.com/pawankumarmengji4-jpg/AutomationExercise-E2E-Framework/actions/workflows/ci.yml)
 
-End-to-end test automation framework covering UI, REST API and BDD testing, built with Selenium WebDriver, Rest Assured, TestNG and Cucumber. 50 tests in total across four suites. UI tests run in parallel on a Selenium Grid with Chrome nodes running in Docker containers, and the same setup is used locally, in Jenkins and in GitHub Actions.
+End-to-end test automation framework covering UI, REST API and BDD testing, built with Selenium WebDriver, Rest Assured, TestNG and Cucumber. 57 tests in total across four suites. UI tests run in parallel on a Selenium Grid with Chrome nodes running in Docker containers, and the same setup is used locally, in Jenkins and in GitHub Actions.
 
-The framework tests two applications:
+The framework tests four applications:
 
 - **AutomationExercise** - UI end-to-end flows, its REST API, and BDD scenarios
 - **Swagger Petstore** - REST API testing, including topics the AutomationExercise API does not support, such as token based authentication and cookies
+- **DummyJSON** - JWT authentication, login token cached and sent as a Bearer header
+- **Duende demo identity server** - OAuth2 client credentials grant, expiry-aware token caching
 
 ## Tech Stack
 
@@ -42,6 +44,7 @@ The framework tests two applications:
 - Test data kept outside the tests, in JSON and Excel files
 - API response validation against JSON schemas
 - JWT token handling through a dedicated TokenManager: cached login, Bearer header injection, negative 401 tests
+- OAuth2 client credentials through a dedicated OAuthTokenManager: client_id/client_secret/scope from config, token cached and refreshed before its 75 second expiry, negative 401 tests
 - BDD layer with Cucumber: feature files in `src/test/resources/features`, step definitions reuse the same page objects and API endpoints as the TestNG tests, so there is no duplicated locator or request code
 - Scenario Outline with Examples for data-driven BDD, one search scenario runs for three search terms
 - Cucumber hooks start and quit the Grid browser per scenario, with a screenshot attached to the report on failure
@@ -105,7 +108,7 @@ Note: this API accepts form data, not a JSON body, and it does not issue an auth
 
 ### Cucumber BDD - 4 scenarios
 
-- Login with valid credentials reaches the logged-in home page
+- Invalid login is rejected on UI and API
 - Product search scenario outline, runs for Dress, Top and Jeans, verifies the UI result list and the search API response in the same scenario
 
 ## How to Run
