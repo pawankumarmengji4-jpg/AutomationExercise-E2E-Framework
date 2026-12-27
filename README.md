@@ -41,7 +41,7 @@ The framework tests two applications:
 - Separate config files for QA and PROD environments, selected with `-Denv`
 - Test data kept outside the tests, in JSON and Excel files
 - API response validation against JSON schemas
-- Token handling through a dedicated TokenManager
+- JWT token handling through a dedicated TokenManager: cached login, Bearer header injection, negative 401 tests
 - BDD layer with Cucumber: feature files in `src/test/resources/features`, step definitions reuse the same page objects and API endpoints as the TestNG tests, so there is no duplicated locator or request code
 - Scenario Outline with Examples for data-driven BDD, one search scenario runs for three search terms
 - Cucumber hooks start and quit the Grid browser per scenario, with a screenshot attached to the report on failure
@@ -91,11 +91,11 @@ The framework tests two applications:
 
 Note: this API accepts form data, not a JSON body, and it does not issue an auth token. Those topics are covered separately in the Petstore suite below.
 
-### Petstore API - 8 test classes, 31 tests
+### Petstore API - 8 test classes, 34 tests
 
 - User CRUD flow: create, login, get, update, delete, with a follow-up check that a deleted user returns 404
 - Data-driven tests reading user data from Excel, create, get and delete for each row
-- Auth header test: token extracted from the login response and sent in the Authorization header
+- JWT auth tests (DummyJSON): TokenManager logs in with config-driven credentials, caches the accessToken thread-safely via getOrFetchToken(), and sends it as a Bearer header; missing and invalid token cases assert 401
 - Cookie test: cookie received from the server and sent back in the next request
 - Payload handling: request body built as a JSON object in code, and request body sent directly from a JSON file
 - Pet CRUD flow: create, get, update, delete, verified by a follow-up GET after update and after delete
