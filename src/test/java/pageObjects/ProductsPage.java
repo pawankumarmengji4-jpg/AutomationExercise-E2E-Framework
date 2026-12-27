@@ -43,7 +43,7 @@ public class ProductsPage {
 
     public boolean isAllProductsDisplayed() {
         try {
-            return lblAllProducts.isDisplayed();
+            return new WebDriverWait(driver, Duration.ofSeconds(10)).until(ExpectedConditions.visibilityOf(lblAllProducts)).isDisplayed();
         } catch (Exception e) {
             return false;
         }
@@ -67,13 +67,13 @@ public class ProductsPage {
     }
     public boolean isSearchedProductsDisplayed() {
         try {
-            return lblSearchedProducts.isDisplayed();
+            return new WebDriverWait(driver, Duration.ofSeconds(10)).until(ExpectedConditions.visibilityOf(lblSearchedProducts)).isDisplayed();
         } catch (Exception e) {
             return false;
         }
     }
 
     public int getProductsCount() {
-        return allProducts.size();
+        return new WebDriverWait(driver, Duration.ofSeconds(10)).until(ExpectedConditions.visibilityOfAllElements(allProducts)).size();
     }
 }

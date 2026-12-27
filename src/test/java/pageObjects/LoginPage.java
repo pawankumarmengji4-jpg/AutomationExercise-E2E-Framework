@@ -4,6 +4,9 @@ import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.FindBy;
 import org.openqa.selenium.support.PageFactory;
+import org.openqa.selenium.support.ui.ExpectedConditions;
+import org.openqa.selenium.support.ui.WebDriverWait;
+import java.time.Duration;
 
 public class LoginPage {
 
@@ -51,7 +54,7 @@ public class LoginPage {
 
     public boolean isLoggedIn() {
         try {
-            return lblLoggedInAs.isDisplayed();
+            return new WebDriverWait(driver, Duration.ofSeconds(10)).until(ExpectedConditions.visibilityOf(lblLoggedInAs)).isDisplayed();
         } catch (Exception e) {
             return false;
         }
@@ -59,7 +62,7 @@ public class LoginPage {
 
     public boolean isErrorDisplayed() {
         try {
-            return lblErrorMsg.isDisplayed();
+            return new WebDriverWait(driver, Duration.ofSeconds(10)).until(ExpectedConditions.visibilityOf(lblErrorMsg)).isDisplayed();
         } catch (Exception e) {
             return false;
         }
