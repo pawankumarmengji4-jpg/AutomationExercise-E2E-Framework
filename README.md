@@ -91,11 +91,12 @@ The framework tests two applications:
 
 Note: this API accepts form data, not a JSON body, and it does not issue an auth token. Those topics are covered separately in the Petstore suite below.
 
-### Petstore API - 8 test classes, 34 tests
+### Petstore API - 9 test classes, 38 tests
 
 - User CRUD flow: create, login, get, update, delete, with a follow-up check that a deleted user returns 404
 - Data-driven tests reading user data from Excel, create, get and delete for each row
 - JWT auth tests (DummyJSON): TokenManager logs in with config-driven credentials, caches the accessToken thread-safely via getOrFetchToken(), and sends it as a Bearer header; missing and invalid token cases assert 401
+- OAuth2 client credentials tests (Duende demo): OAuthTokenManager fetches a token with client_id/client_secret and scope, caches it expiry-aware (75s token, refreshed before expiry), and asserts client_id/scope claims plus 401 for missing/invalid token
 - Cookie test: cookie received from the server and sent back in the next request
 - Payload handling: request body built as a JSON object in code, and request body sent directly from a JSON file
 - Pet CRUD flow: create, get, update, delete, verified by a follow-up GET after update and after delete
