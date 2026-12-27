@@ -12,6 +12,7 @@
 			<class name="testCases.petstore.testcases.UserTestDD" />
 			<class name="testCases.petstore.testcases.AuthHeaderTest" />
 			<class name="testCases.petstore.testcases.OAuth2ClientCredentialsTest" />
+            <class name="testCases.petstore.testcases.ApiKeyAuthTest" />
 			<class name="testCases.petstore.testcases.CookieTest" />
 			<class name="testCases.petstore.testcases.PayloadWaysTest" />
 			<class name="testCases.petstore.testcases.PetTest" />
