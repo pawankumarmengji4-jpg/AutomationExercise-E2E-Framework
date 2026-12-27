@@ -102,6 +102,7 @@ Note: this API accepts form data, not a JSON body, and it does not issue an auth
 - JWT auth tests (DummyJSON): TokenManager logs in with config-driven credentials, caches the accessToken thread-safely via getOrFetchToken(), and sends it as a Bearer header; missing and invalid token cases assert 401
 - OAuth2 client credentials tests (Duende demo): OAuthTokenManager fetches a token with client_id/client_secret and scope, caches it expiry-aware (75s token, refreshed before expiry), and asserts client_id/scope claims plus 401 for missing/invalid token
 - Cookie test: cookie received from the server and sent back in the next request
+- API key auth test: creates a pet, then deletes it sending the config-driven petstore_api_key value as the api_key header
 - Payload handling: request body built as a JSON object in code, and request body sent directly from a JSON file
 - Pet CRUD flow: create, get, update, delete, verified by a follow-up GET after update and after delete
 - File upload test: image uploaded as multipart form data
@@ -189,4 +190,5 @@ A Jenkinsfile is included in the project root. The pipeline is parameterised, th
 - `ENV` - `qa` or `prod`
 
 When the UI suite is selected, the pipeline starts the Selenium Grid with 3 Chrome nodes and waits for it to report ready before running the tests. API suites skip the Grid stage. After execution the Extent Report is archived as a build artifact, TestNG results are published through the JUnit publisher, and the Grid is shut down. The report opens with full styling from the build page because it is generated in offline mode, so no change to Jenkins' Content Security Policy is needed.
+
 
